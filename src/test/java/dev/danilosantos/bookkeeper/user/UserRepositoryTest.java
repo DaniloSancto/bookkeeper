@@ -85,8 +85,5 @@ class UserRepositoryTest {
 
         assertThat(userRepository.findById(id)).isPresent();
         assertThat(userRepository.findByIdAndActiveTrue(id)).isEmpty();
-        assertThat(userRepository.findAllByActiveTrue())
-                .extracting(User::getId)
-                .doesNotContain(id);
     }
 }

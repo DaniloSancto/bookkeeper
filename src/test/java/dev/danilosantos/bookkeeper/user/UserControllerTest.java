@@ -1,23 +1,20 @@
 package dev.danilosantos.bookkeeper.user;
 
+import dev.danilosantos.bookkeeper.auth.dto.LoginRequest;
+import dev.danilosantos.bookkeeper.auth.dto.TokenResponse;
 import dev.danilosantos.bookkeeper.user.dto.CreateUserRequest;
 import dev.danilosantos.bookkeeper.user.dto.UpdateUserRequest;
 import dev.danilosantos.bookkeeper.user.dto.UserResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-
-import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -28,151 +25,88 @@ class UserControllerTest {
     @Autowired
     private TestRestTemplate restTemplate;
 
-    @Value("${bookkeeper.oauth2.client-id}")
-    private String clientId;
+    private UserResponse register(String email, String password) {
+        CreateUserRequest request = new CreateUserRequest("Test User", email, password);
+        ResponseEntity<UserResponse> response = restTemplate.postForEntity("/users", request, UserResponse.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        return response.getBody();
+    }
 
-    @Value("${bookkeeper.oauth2.client-secret}")
-    private String clientSecret;
-
-    private String obtainAccessToken(String scope) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-
-        org.springframework.util.MultiValueMap<String, String> body = new org.springframework.util.LinkedMultiValueMap<>();
-        body.add("grant_type", "client_credentials");
-        body.add("scope", scope);
-
-        ResponseEntity<Map<String, Object>> response = restTemplate
-                .withBasicAuth(clientId, clientSecret)
-                .exchange(
-                        "/oauth2/token",
-                        HttpMethod.POST,
-                        new HttpEntity<>(body, headers),
-                        new org.springframework.core.ParameterizedTypeReference<Map<String, Object>>() {
-                        });
-
-        assertThat(response.getStatusCode()).as("token response body: %s", response.getBody()).isEqualTo(HttpStatus.OK);
-        return (String) response.getBody().get("access_token");
+    private String login(String email, String password) {
+        ResponseEntity<TokenResponse> response = restTemplate.postForEntity(
+                "/auth/login", new LoginRequest(email, password), TokenResponse.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return response.getBody().accessToken();
     }
 
     private HttpHeaders authHeaders(String token) {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
-        headers.setContentType(MediaType.APPLICATION_JSON);
         return headers;
     }
 
     @Test
-    void rejectsRequestsWithoutToken() {
-        ResponseEntity<String> response = restTemplate.getForEntity("/users", String.class);
+    void createsUserPubliclyWithoutToken() {
+        UserResponse created = register("created@example.com", "password123");
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-    }
-
-    @Test
-    void rejectsWriteRequestsWithReadOnlyScope() {
-        String token = obtainAccessToken("users.read");
-        CreateUserRequest request = new CreateUserRequest("Forbidden User", "forbidden@example.com", "password123");
-
-        ResponseEntity<String> response = restTemplate.exchange(
-                "/users", HttpMethod.POST, new HttpEntity<>(request, authHeaders(token)), String.class);
-
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-    }
-
-    @Test
-    void createsUserAndFindsItById() {
-        String writeToken = obtainAccessToken("users.write");
-        String readToken = obtainAccessToken("users.read");
-        CreateUserRequest request = new CreateUserRequest("Danilo Santos", "created@example.com", "password123");
-
-        ResponseEntity<UserResponse> createResponse = restTemplate.exchange(
-                "/users", HttpMethod.POST, new HttpEntity<>(request, authHeaders(writeToken)), UserResponse.class);
-
-        assertThat(createResponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(createResponse.getHeaders().getLocation()).isNotNull();
-        UserResponse created = createResponse.getBody();
-        assertThat(created.name()).isEqualTo("Danilo Santos");
-        assertThat(created.email()).isEqualTo("created@example.com");
         assertThat(created.id()).isNotNull();
-
-        ResponseEntity<UserResponse> getResponse = restTemplate.exchange(
-                "/users/" + created.id(), HttpMethod.GET, new HttpEntity<>(authHeaders(readToken)), UserResponse.class);
-
-        assertThat(getResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(getResponse.getBody().email()).isEqualTo("created@example.com");
+        assertThat(created.name()).isEqualTo("Test User");
+        assertThat(created.email()).isEqualTo("created@example.com");
     }
 
     @Test
     void rejectsDuplicateEmailOnCreate() {
-        String writeToken = obtainAccessToken("users.write");
-        CreateUserRequest request = new CreateUserRequest("First User", "duplicate@example.com", "password123");
-        restTemplate.exchange("/users", HttpMethod.POST, new HttpEntity<>(request, authHeaders(writeToken)), UserResponse.class);
+        register("duplicate@example.com", "password123");
 
-        CreateUserRequest duplicate = new CreateUserRequest("Second User", "duplicate@example.com", "password456");
-        ResponseEntity<String> response = restTemplate.exchange(
-                "/users", HttpMethod.POST, new HttpEntity<>(duplicate, authHeaders(writeToken)), String.class);
+        ResponseEntity<String> response = restTemplate.postForEntity(
+                "/users", new CreateUserRequest("Another User", "duplicate@example.com", "password456"), String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
 
     @Test
-    void returnsNotFoundForMissingUser() {
-        String readToken = obtainAccessToken("users.read");
+    void rejectsSelfEndpointsWithoutToken() {
+        ResponseEntity<String> response = restTemplate.getForEntity("/users/me", String.class);
 
-        ResponseEntity<String> response = restTemplate.exchange(
-                "/users/999999", HttpMethod.GET, new HttpEntity<>(authHeaders(readToken)), String.class);
-
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
-    void listsAllUsers() {
-        String writeToken = obtainAccessToken("users.write");
-        String readToken = obtainAccessToken("users.read");
-        CreateUserRequest request = new CreateUserRequest("List User", "list-user@example.com", "password123");
-        restTemplate.exchange("/users", HttpMethod.POST, new HttpEntity<>(request, authHeaders(writeToken)), UserResponse.class);
+    void findsOwnProfileAfterLogin() {
+        register("self-profile@example.com", "password123");
+        String token = login("self-profile@example.com", "password123");
 
-        ResponseEntity<List<UserResponse>> response = restTemplate.exchange(
-                "/users", HttpMethod.GET, new HttpEntity<>(authHeaders(readToken)),
-                new org.springframework.core.ParameterizedTypeReference<List<UserResponse>>() {
-                });
+        ResponseEntity<UserResponse> response = restTemplate.exchange(
+                "/users/me", HttpMethod.GET, new HttpEntity<>(authHeaders(token)), UserResponse.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody())
-                .extracting(UserResponse::email)
-                .contains("list-user@example.com");
+        assertThat(response.getBody().email()).isEqualTo("self-profile@example.com");
     }
 
     @Test
-    void updatesUser() {
-        String writeToken = obtainAccessToken("users.write");
-        CreateUserRequest createRequest = new CreateUserRequest("Old Name", "update-user@example.com", "password123");
-        UserResponse created = restTemplate.exchange(
-                "/users", HttpMethod.POST, new HttpEntity<>(createRequest, authHeaders(writeToken)), UserResponse.class).getBody();
+    void updatesOwnProfile() {
+        register("update-self@example.com", "password123");
+        String token = login("update-self@example.com", "password123");
 
-        UpdateUserRequest updateRequest = new UpdateUserRequest("New Name", "update-user@example.com", null);
-        ResponseEntity<UserResponse> updateResponse = restTemplate.exchange(
-                "/users/" + created.id(), HttpMethod.PUT, new HttpEntity<>(updateRequest, authHeaders(writeToken)), UserResponse.class);
+        UpdateUserRequest updateRequest = new UpdateUserRequest("New Name", "update-self@example.com", null);
+        ResponseEntity<UserResponse> response = restTemplate.exchange(
+                "/users/me", HttpMethod.PUT, new HttpEntity<>(updateRequest, authHeaders(token)), UserResponse.class);
 
-        assertThat(updateResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(updateResponse.getBody().name()).isEqualTo("New Name");
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().name()).isEqualTo("New Name");
     }
 
     @Test
-    void deletesUser() {
-        String writeToken = obtainAccessToken("users.write");
-        String readToken = obtainAccessToken("users.read");
-        CreateUserRequest createRequest = new CreateUserRequest("To Delete", "delete-user@example.com", "password123");
-        UserResponse created = restTemplate.exchange(
-                "/users", HttpMethod.POST, new HttpEntity<>(createRequest, authHeaders(writeToken)), UserResponse.class).getBody();
+    void deletesOwnAccountAndBecomesInaccessible() {
+        register("delete-self@example.com", "password123");
+        String token = login("delete-self@example.com", "password123");
 
         ResponseEntity<Void> deleteResponse = restTemplate.exchange(
-                "/users/" + created.id(), HttpMethod.DELETE, new HttpEntity<>(authHeaders(writeToken)), Void.class);
+                "/users/me", HttpMethod.DELETE, new HttpEntity<>(authHeaders(token)), Void.class);
         assertThat(deleteResponse.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
-        ResponseEntity<String> getResponse = restTemplate.exchange(
-                "/users/" + created.id(), HttpMethod.GET, new HttpEntity<>(authHeaders(readToken)), String.class);
-        assertThat(getResponse.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        ResponseEntity<String> getAfterDelete = restTemplate.exchange(
+                "/users/me", HttpMethod.GET, new HttpEntity<>(authHeaders(token)), String.class);
+        assertThat(getAfterDelete.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 }

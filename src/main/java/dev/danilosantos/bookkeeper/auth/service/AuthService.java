@@ -109,7 +109,6 @@ public class AuthService {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("bookkeeper")
                 .subject(user.getEmail())
-                .claim("uid", user.getId())
                 .issuedAt(now)
                 .expiresAt(now.plus(accessTokenTtl))
                 .build();

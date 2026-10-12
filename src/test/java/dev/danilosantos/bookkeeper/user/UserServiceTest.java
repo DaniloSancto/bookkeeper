@@ -15,7 +15,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -76,45 +75,31 @@ class UserServiceTest {
     }
 
     @Test
-    void findsAllActiveUsers() {
+    void findsOwnProfileByEmail() {
         userService = service();
         User user = new User();
         user.setId(1);
         user.setName("Danilo Santos");
         user.setEmail("danilo@example.com");
-        when(userRepository.findAllByActiveTrue()).thenReturn(List.of(user));
+        when(userRepository.findByEmail("danilo@example.com")).thenReturn(Optional.of(user));
 
-        List<UserResponse> result = userService.findAll();
-
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).email()).isEqualTo("danilo@example.com");
-    }
-
-    @Test
-    void findsActiveUserById() {
-        userService = service();
-        User user = new User();
-        user.setId(1);
-        user.setName("Danilo Santos");
-        user.setEmail("danilo@example.com");
-        when(userRepository.findByIdAndActiveTrue(1)).thenReturn(Optional.of(user));
-
-        UserResponse response = userService.findById(1);
+        UserResponse response = userService.findSelf("danilo@example.com");
 
         assertThat(response.id()).isEqualTo(1);
+        assertThat(response.email()).isEqualTo("danilo@example.com");
     }
 
     @Test
-    void throwsWhenUserNotFoundById() {
+    void throwsWhenOwnProfileIsInactiveOrMissing() {
         userService = service();
-        when(userRepository.findByIdAndActiveTrue(99)).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("missing@example.com")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.findById(99))
+        assertThatThrownBy(() -> userService.findSelf("missing@example.com"))
                 .isInstanceOf(UserNotFoundException.class);
     }
 
     @Test
-    void updatesNameAndEmailWithoutTouchingPasswordWhenNotProvided() {
+    void updatesOwnNameAndEmailWithoutTouchingPasswordWhenNotProvided() {
         userService = service();
         User existing = new User();
         existing.setId(1);
@@ -122,12 +107,12 @@ class UserServiceTest {
         existing.setEmail("old@example.com");
         existing.setPassword("already-hashed");
 
-        when(userRepository.findByIdAndActiveTrue(1)).thenReturn(Optional.of(existing));
+        when(userRepository.findByEmail("old@example.com")).thenReturn(Optional.of(existing));
         when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         UpdateUserRequest request = new UpdateUserRequest("New Name", "new@example.com", null);
-        UserResponse response = userService.update(1, request);
+        UserResponse response = userService.updateSelf("old@example.com", request);
 
         assertThat(response.name()).isEqualTo("New Name");
         assertThat(response.email()).isEqualTo("new@example.com");
@@ -136,7 +121,7 @@ class UserServiceTest {
     }
 
     @Test
-    void updatesPasswordWhenProvided() {
+    void updatesOwnPasswordWhenProvided() {
         userService = service();
         User existing = new User();
         existing.setId(1);
@@ -144,12 +129,12 @@ class UserServiceTest {
         existing.setEmail("danilo@example.com");
         existing.setPassword("old-hash");
 
-        when(userRepository.findByIdAndActiveTrue(1)).thenReturn(Optional.of(existing));
+        when(userRepository.findByEmail("danilo@example.com")).thenReturn(Optional.of(existing));
         when(passwordEncoder.encode("new-password")).thenReturn("new-hash");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         UpdateUserRequest request = new UpdateUserRequest("Danilo Santos", "danilo@example.com", "new-password");
-        userService.update(1, request);
+        userService.updateSelf("danilo@example.com", request);
 
         assertThat(existing.getPassword()).isEqualTo("new-hash");
     }
@@ -162,51 +147,63 @@ class UserServiceTest {
         existing.setName("Danilo Santos");
         existing.setEmail("danilo@example.com");
 
-        when(userRepository.findByIdAndActiveTrue(1)).thenReturn(Optional.of(existing));
+        when(userRepository.findByEmail("danilo@example.com")).thenReturn(Optional.of(existing));
         when(userRepository.existsByEmail("taken@example.com")).thenReturn(true);
 
         UpdateUserRequest request = new UpdateUserRequest("Danilo Santos", "taken@example.com", null);
 
-        assertThatThrownBy(() -> userService.update(1, request))
+        assertThatThrownBy(() -> userService.updateSelf("danilo@example.com", request))
                 .isInstanceOf(EmailAlreadyInUseException.class);
         verify(userRepository, never()).save(any());
     }
 
     @Test
-    void throwsWhenUpdatingNonExistentUser() {
+    void throwsWhenUpdatingNonExistentSelf() {
         userService = service();
-        when(userRepository.findByIdAndActiveTrue(99)).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("missing@example.com")).thenReturn(Optional.empty());
 
         UpdateUserRequest request = new UpdateUserRequest("Name", "email@example.com", null);
 
-        assertThatThrownBy(() -> userService.update(99, request))
+        assertThatThrownBy(() -> userService.updateSelf("missing@example.com", request))
                 .isInstanceOf(UserNotFoundException.class);
     }
 
     @Test
-    void softDeletesExistingUserByFlaggingItInactive() {
+    void softDeletesOwnAccountByFlaggingItInactive() {
         userService = service();
         User existing = new User();
         existing.setId(1);
         existing.setName("Danilo Santos");
         existing.setEmail("danilo@example.com");
-        when(userRepository.findByIdAndActiveTrue(1)).thenReturn(Optional.of(existing));
+        when(userRepository.findByEmail("danilo@example.com")).thenReturn(Optional.of(existing));
 
-        userService.delete(1);
+        userService.deleteSelf("danilo@example.com");
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(captor.capture());
         assertThat(captor.getValue().isActive()).isFalse();
-        verify(userRepository, never()).deleteById(any());
     }
 
     @Test
-    void throwsWhenDeletingNonExistentUser() {
+    void throwsWhenDeletingNonExistentSelf() {
         userService = service();
-        when(userRepository.findByIdAndActiveTrue(99)).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("missing@example.com")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.delete(99))
+        assertThatThrownBy(() -> userService.deleteSelf("missing@example.com"))
                 .isInstanceOf(UserNotFoundException.class);
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void treatsInactiveAccountAsNotFoundForSelfOperations() {
+        userService = service();
+        User inactive = new User();
+        inactive.setId(1);
+        inactive.setEmail("danilo@example.com");
+        inactive.setActive(false);
+        when(userRepository.findByEmail("danilo@example.com")).thenReturn(Optional.of(inactive));
+
+        assertThatThrownBy(() -> userService.findSelf("danilo@example.com"))
+                .isInstanceOf(UserNotFoundException.class);
     }
 }

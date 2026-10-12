@@ -2,7 +2,7 @@ package dev.danilosantos.bookkeeper.user.exception;
 
 public class UserNotFoundException extends RuntimeException {
 
-    public UserNotFoundException(Integer id) {
-        super("User not found with id: " + id);
+    public UserNotFoundException(String email) {
+        super("User not found with email: " + email);
     }
 }

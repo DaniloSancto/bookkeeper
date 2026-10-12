@@ -4,11 +4,6 @@ spring:
     username: bookkeeper
     password: abc12345
 
-bookkeeper:
-  oauth2:
-    client-id: bookkeeper-client
-    client-secret: bookkeeper-secret
-
 springdoc:
   api-docs:
     enabled: true

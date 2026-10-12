@@ -11,8 +11,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
 @Service
 public class UserService {
 
@@ -39,20 +37,13 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserResponse> findAll() {
-        return userRepository.findAllByActiveTrue().stream()
-                .map(UserResponse::from)
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public UserResponse findById(Integer id) {
-        return UserResponse.from(findUserOrThrow(id));
+    public UserResponse findSelf(String email) {
+        return UserResponse.from(findActiveUserOrThrow(email));
     }
 
     @Transactional
-    public UserResponse update(Integer id, UpdateUserRequest request) {
-        User user = findUserOrThrow(id);
+    public UserResponse updateSelf(String email, UpdateUserRequest request) {
+        User user = findActiveUserOrThrow(email);
 
         if (!user.getEmail().equals(request.email()) && userRepository.existsByEmail(request.email())) {
             throw new EmailAlreadyInUseException(request.email());
@@ -68,13 +59,15 @@ public class UserService {
     }
 
     @Transactional
-    public void delete(Integer id) {
-        User user = findUserOrThrow(id);
+    public void deleteSelf(String email) {
+        User user = findActiveUserOrThrow(email);
         user.setActive(false);
         userRepository.save(user);
     }
 
-    private User findUserOrThrow(Integer id) {
-        return userRepository.findByIdAndActiveTrue(id).orElseThrow(() -> new UserNotFoundException(id));
+    private User findActiveUserOrThrow(String email) {
+        return userRepository.findByEmail(email)
+                .filter(User::isActive)
+                .orElseThrow(() -> new UserNotFoundException(email));
     }
 }

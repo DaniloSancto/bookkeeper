@@ -13,6 +13,8 @@ import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -62,6 +64,19 @@ class AuthControllerTest {
     }
 
     @Test
+    void loginIssuedTokenCanAccessOwnProfile() {
+        TokenResponse tokens = login(userEmail, "correct-password");
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(tokens.accessToken());
+
+        ResponseEntity<String> response = restTemplate.exchange(
+                "/users/me", HttpMethod.GET, new HttpEntity<>(headers), String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
     void loginFailsWithWrongPassword() {
         ResponseEntity<String> response = restTemplate.postForEntity(
                 "/auth/login", new LoginRequest(userEmail, "wrong-password"), String.class);
@@ -107,7 +122,7 @@ class AuthControllerTest {
         TokenResponse initial = login(userEmail, "correct-password");
 
         ResponseEntity<Void> logoutResponse = restTemplate.exchange(
-                "/auth/logout", org.springframework.http.HttpMethod.POST,
+                "/auth/logout", HttpMethod.POST,
                 new HttpEntity<>(new LogoutRequest(initial.refreshToken())), Void.class);
         assertThat(logoutResponse.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
@@ -119,7 +134,7 @@ class AuthControllerTest {
     @Test
     void logoutIsIdempotentForUnknownToken() {
         ResponseEntity<Void> response = restTemplate.exchange(
-                "/auth/logout", org.springframework.http.HttpMethod.POST,
+                "/auth/logout", HttpMethod.POST,
                 new HttpEntity<>(new LogoutRequest("not-a-real-token")), Void.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);

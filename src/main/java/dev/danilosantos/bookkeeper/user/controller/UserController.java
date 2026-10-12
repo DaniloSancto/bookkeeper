@@ -5,9 +5,10 @@ import dev.danilosantos.bookkeeper.user.dto.UpdateUserRequest;
 import dev.danilosantos.bookkeeper.user.dto.UserResponse;
 import dev.danilosantos.bookkeeper.user.service.UserService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/users")
@@ -30,27 +30,22 @@ public class UserController {
     @PostMapping
     public ResponseEntity<UserResponse> create(@RequestBody CreateUserRequest request) {
         UserResponse created = userService.create(request);
-        return ResponseEntity.created(URI.create("/users/" + created.id())).body(created);
+        return ResponseEntity.created(URI.create("/users/me")).body(created);
     }
 
-    @GetMapping
-    public List<UserResponse> findAll() {
-        return userService.findAll();
+    @GetMapping("/me")
+    public UserResponse findSelf(@AuthenticationPrincipal Jwt jwt) {
+        return userService.findSelf(jwt.getSubject());
     }
 
-    @GetMapping("/{id}")
-    public UserResponse findById(@PathVariable Integer id) {
-        return userService.findById(id);
+    @PutMapping("/me")
+    public UserResponse updateSelf(@AuthenticationPrincipal Jwt jwt, @RequestBody UpdateUserRequest request) {
+        return userService.updateSelf(jwt.getSubject(), request);
     }
 
-    @PutMapping("/{id}")
-    public UserResponse update(@PathVariable Integer id, @RequestBody UpdateUserRequest request) {
-        return userService.update(id, request);
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Integer id) {
-        userService.delete(id);
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> deleteSelf(@AuthenticationPrincipal Jwt jwt) {
+        userService.deleteSelf(jwt.getSubject());
         return ResponseEntity.noContent().build();
     }
 }

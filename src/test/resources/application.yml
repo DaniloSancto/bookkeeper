@@ -16,9 +16,6 @@ spring:
     baseline-on-migrate: true
 
 bookkeeper:
-  oauth2:
-    client-id: bookkeeper-client
-    client-secret: bookkeeper-secret
   auth:
     access-token-ttl: 15m
     refresh-token-ttl: 7d
