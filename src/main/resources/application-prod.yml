@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:bookkeeper}
+    username: ${DB_USER:bookkeeper}
+    password: ${DB_PASSWORD:abc12345}
+
+bookkeeper:
+  oauth2:
+    client-id: ${OAUTH_CLIENT_ID:bookkeeper-client}
+    client-secret: ${OAUTH_CLIENT_SECRET:bookkeeper-secret}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

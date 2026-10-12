@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: bookkeeper
+  profiles:
+    active: dev
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+bookkeeper:
+  auth:
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
