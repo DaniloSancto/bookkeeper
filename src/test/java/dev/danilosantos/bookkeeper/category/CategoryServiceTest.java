@@ -9,6 +9,7 @@ import dev.danilosantos.bookkeeper.category.exception.InvalidCategoryNameExcepti
 import dev.danilosantos.bookkeeper.category.repository.CategoryRepository;
 import dev.danilosantos.bookkeeper.category.service.CategoryService;
 import dev.danilosantos.bookkeeper.expense.repository.ExpenseRepository;
+import dev.danilosantos.bookkeeper.income.repository.IncomeRepository;
 import dev.danilosantos.bookkeeper.user.entity.User;
 import dev.danilosantos.bookkeeper.user.exception.UserNotFoundException;
 import dev.danilosantos.bookkeeper.user.repository.UserRepository;
@@ -40,10 +41,13 @@ class CategoryServiceTest {
     private ExpenseRepository expenseRepository;
 
     @Mock
+    private IncomeRepository incomeRepository;
+
+    @Mock
     private UserRepository userRepository;
 
     private CategoryService service() {
-        return new CategoryService(categoryRepository, expenseRepository, userRepository);
+        return new CategoryService(categoryRepository, expenseRepository, incomeRepository, userRepository);
     }
 
     private void givenActiveUser() {
@@ -175,7 +179,7 @@ class CategoryServiceTest {
     }
 
     @Test
-    void softDeletesOwnCategoryAndUnlinksItFromExpenses() {
+    void softDeletesOwnCategoryAndUnlinksItFromExpensesAndIncomes() {
         givenActiveUser();
         when(categoryRepository.findByIdAndUserIdAndActiveTrue(5L, USER_ID))
                 .thenReturn(Optional.of(ownedCategory(5L, "Antiga")));
@@ -186,6 +190,7 @@ class CategoryServiceTest {
         verify(categoryRepository).save(captor.capture());
         assertThat(captor.getValue().isActive()).isFalse();
         verify(expenseRepository).clearCategory(5L);
+        verify(incomeRepository).clearCategory(5L);
     }
 
     @Test
@@ -197,5 +202,6 @@ class CategoryServiceTest {
                 .isInstanceOf(CategoryNotFoundException.class);
         verify(categoryRepository, never()).save(any());
         verify(expenseRepository, never()).clearCategory(anyLong());
+        verify(incomeRepository, never()).clearCategory(anyLong());
     }
 }

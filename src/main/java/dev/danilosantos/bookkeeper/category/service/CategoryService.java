@@ -8,6 +8,7 @@ import dev.danilosantos.bookkeeper.category.exception.CategoryNotFoundException;
 import dev.danilosantos.bookkeeper.category.exception.InvalidCategoryNameException;
 import dev.danilosantos.bookkeeper.category.repository.CategoryRepository;
 import dev.danilosantos.bookkeeper.expense.repository.ExpenseRepository;
+import dev.danilosantos.bookkeeper.income.repository.IncomeRepository;
 import dev.danilosantos.bookkeeper.user.entity.User;
 import dev.danilosantos.bookkeeper.user.exception.UserNotFoundException;
 import dev.danilosantos.bookkeeper.user.repository.UserRepository;
@@ -21,12 +22,14 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final ExpenseRepository expenseRepository;
+    private final IncomeRepository incomeRepository;
     private final UserRepository userRepository;
 
     public CategoryService(CategoryRepository categoryRepository, ExpenseRepository expenseRepository,
-                           UserRepository userRepository) {
+                           IncomeRepository incomeRepository, UserRepository userRepository) {
         this.categoryRepository = categoryRepository;
         this.expenseRepository = expenseRepository;
+        this.incomeRepository = incomeRepository;
         this.userRepository = userRepository;
     }
 
@@ -77,6 +80,7 @@ public class CategoryService {
         category.setActive(false);
         categoryRepository.save(category);
         expenseRepository.clearCategory(id);
+        incomeRepository.clearCategory(id);
     }
 
     private String normalizeName(String name) {

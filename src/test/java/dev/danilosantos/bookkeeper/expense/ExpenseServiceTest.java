@@ -10,6 +10,10 @@ import dev.danilosantos.bookkeeper.expense.entity.PaymentType;
 import dev.danilosantos.bookkeeper.expense.exception.ExpenseNotFoundException;
 import dev.danilosantos.bookkeeper.expense.repository.ExpenseRepository;
 import dev.danilosantos.bookkeeper.expense.service.ExpenseService;
+import dev.danilosantos.bookkeeper.expense.exception.ExpenseLinkedToLoanException;
+import dev.danilosantos.bookkeeper.loan.entity.LoanInstallment;
+import dev.danilosantos.bookkeeper.loan.repository.LoanInstallmentRepository;
+import dev.danilosantos.bookkeeper.loan.service.LoanService;
 import dev.danilosantos.bookkeeper.user.entity.User;
 import dev.danilosantos.bookkeeper.user.exception.UserNotFoundException;
 import dev.danilosantos.bookkeeper.user.repository.UserRepository;
@@ -36,6 +40,12 @@ class ExpenseServiceTest {
     private static final Integer USER_ID = 7;
 
     @Mock
+    private LoanInstallmentRepository installmentRepository;
+
+    @Mock
+    private LoanService loanService;
+
+    @Mock
     private ExpenseRepository expenseRepository;
 
     @Mock
@@ -45,7 +55,8 @@ class ExpenseServiceTest {
     private UserRepository userRepository;
 
     private ExpenseService service() {
-        return new ExpenseService(expenseRepository, categoryRepository, userRepository);
+        return new ExpenseService(expenseRepository, categoryRepository, installmentRepository, loanService,
+                userRepository);
     }
 
     private void givenActiveUser() {
@@ -274,7 +285,7 @@ class ExpenseServiceTest {
         givenActiveUser();
         when(expenseRepository.findByIdAndUserIdAndActiveTrue(6L, USER_ID)).thenReturn(Optional.of(ownedExpense(6L)));
 
-        service().delete(EMAIL, 6L);
+        service().delete(EMAIL, 6L, false);
 
         ArgumentCaptor<Expense> captor = ArgumentCaptor.forClass(Expense.class);
         verify(expenseRepository).save(captor.capture());
@@ -286,8 +297,74 @@ class ExpenseServiceTest {
         givenActiveUser();
         when(expenseRepository.findByIdAndUserIdAndActiveTrue(8L, USER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service().delete(EMAIL, 8L))
+        assertThatThrownBy(() -> service().delete(EMAIL, 8L, false))
                 .isInstanceOf(ExpenseNotFoundException.class);
         verify(expenseRepository, never()).save(any());
+    }
+
+    private void givenExpenseOfInstallment(Long expenseId) {
+        when(expenseRepository.findByIdAndUserIdAndActiveTrue(expenseId, USER_ID))
+                .thenReturn(Optional.of(completeOwnedExpense(expenseId)));
+        LoanInstallment installment = new LoanInstallment();
+        installment.setLoanId(3L);
+        installment.setNumber(10);
+        installment.setExpenseId(expenseId);
+        when(installmentRepository.findByExpenseId(expenseId)).thenReturn(Optional.of(installment));
+    }
+
+    @Test
+    void deletingExpenseOfAPaidInstallmentWithoutCascadeReportsTheInstallment() {
+        givenActiveUser();
+        givenExpenseOfInstallment(6L);
+
+        assertThatThrownBy(() -> service().delete(EMAIL, 6L, false))
+                .isInstanceOfSatisfying(ExpenseLinkedToLoanException.class, ex -> {
+                    assertThat(ex.getLoanId()).isEqualTo(3L);
+                    assertThat(ex.getInstallmentNumber()).isEqualTo(10);
+                });
+        verify(expenseRepository, never()).save(any());
+        verifyNoInteractions(loanService);
+    }
+
+    @Test
+    void deletingExpenseOfAPaidInstallmentWithCascadeReopensTheInstallment() {
+        givenActiveUser();
+        givenExpenseOfInstallment(6L);
+
+        service().delete(EMAIL, 6L, true);
+
+        verify(loanService).undoPayment(EMAIL, 3L, 10);
+        verify(expenseRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsChangingAmountOrPaidAtOfAnInstallmentExpense() {
+        givenActiveUser();
+        givenExpenseOfInstallment(6L);
+        UpdateExpenseRequest amount = new UpdateExpenseRequest();
+        amount.setAmount(BigDecimal.ONE);
+        UpdateExpenseRequest paidAt = new UpdateExpenseRequest();
+        paidAt.setPaidAt(LocalDateTime.of(2026, 1, 1, 0, 0));
+
+        assertThatThrownBy(() -> service().update(EMAIL, 6L, amount)).isInstanceOf(ExpenseLinkedToLoanException.class);
+        assertThatThrownBy(() -> service().update(EMAIL, 6L, paidAt)).isInstanceOf(ExpenseLinkedToLoanException.class);
+        verify(expenseRepository, never()).save(any());
+    }
+
+    @Test
+    void allowsEditingOtherFieldsOfAnInstallmentExpense() {
+        givenActiveUser();
+        when(expenseRepository.findByIdAndUserIdAndActiveTrue(6L, USER_ID))
+                .thenReturn(Optional.of(completeOwnedExpense(6L)));
+        givenSaveReturnsArgument();
+        UpdateExpenseRequest request = new UpdateExpenseRequest();
+        request.setDescription("Parcela do carro");
+        request.setPaymentType(PaymentType.DEBIT);
+
+        ExpenseResponse response = service().update(EMAIL, 6L, request);
+
+        assertThat(response.description()).isEqualTo("Parcela do carro");
+        assertThat(response.paymentType()).isEqualTo(PaymentType.DEBIT);
+        verifyNoInteractions(installmentRepository);
     }
 }

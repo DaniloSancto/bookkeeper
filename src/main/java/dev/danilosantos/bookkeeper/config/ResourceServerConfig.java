@@ -16,7 +16,7 @@ public class ResourceServerConfig {
     @Order(1)
     public SecurityFilterChain resourceServerSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-                .securityMatcher("/users/**", "/expenses/**", "/categories/**")
+                .securityMatcher("/users/**", "/expenses/**", "/categories/**", "/incomes/**", "/loans/**")
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, "/users").permitAll()
                         .anyRequest().authenticated())
