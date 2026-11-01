@@ -229,7 +229,8 @@ class LoanControllerTest {
 
         ResponseEntity<String> conflict = delete(token, "/loans/" + loan.id());
         assertThat(conflict.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(conflict.getBody()).contains("\"loanId\":" + loan.id(), "\"paidInstallments\":[1]");
+        assertThat(conflict.getBody()).contains("\"code\":\"LOAN_HAS_PAID_INSTALLMENTS\"",
+                "\"loanId\":" + loan.id(), "\"paidInstallments\":[1]");
         assertThat(get(token, "/loans/" + loan.id(), LoanResponse.class).totalPaid()).isEqualByComparingTo("813.73");
 
         assertThat(delete(token, "/loans/" + loan.id() + "?cascade=true").getStatusCode())
@@ -255,7 +256,8 @@ class LoanControllerTest {
 
         ResponseEntity<String> conflict = delete(token, "/expenses/" + expenseId);
         assertThat(conflict.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(conflict.getBody()).contains("\"loanId\":" + loan.id(), "\"installmentNumber\":2");
+        assertThat(conflict.getBody()).contains("\"code\":\"EXPENSE_LINKED_TO_LOAN\"",
+                "\"loanId\":" + loan.id(), "\"installmentNumber\":2");
 
         assertThat(delete(token, "/expenses/" + expenseId + "?cascade=true").getStatusCode())
                 .isEqualTo(HttpStatus.NO_CONTENT);
@@ -272,7 +274,7 @@ class LoanControllerTest {
 
         ResponseEntity<String> conflict = delete(token, "/incomes/" + loan.incomeId());
         assertThat(conflict.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(conflict.getBody()).contains("\"loanId\":" + loan.id());
+        assertThat(conflict.getBody()).contains("\"code\":\"INCOME_LINKED_TO_LOAN\"", "\"loanId\":" + loan.id());
 
         assertThat(delete(token, "/incomes/" + loan.incomeId() + "?cascade=true").getStatusCode())
                 .isEqualTo(HttpStatus.NO_CONTENT);
