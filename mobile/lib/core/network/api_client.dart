@@ -1,0 +1,141 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+
+import '../contract/contract.dart';
+import 'api_exception.dart';
+import 'token_storage.dart';
+
+/// The only door to the backend. Speaks the contract in both directions:
+/// sends [RequestDto]s, returns values built by a [Decoder], and turns every
+/// failure into an [ApiException]. Authentication is transparent: the access
+/// token is attached to each call and, on a 401, the refresh token is rotated
+/// once and the call retried.
+class ApiClient {
+  ApiClient({required String baseUrl, required this._tokens, HttpClientAdapter? adapter})
+      : _dio = Dio(_options(baseUrl)),
+        _refreshDio = Dio(_options(baseUrl)) {
+    if (adapter != null) {
+      _dio.httpClientAdapter = adapter;
+      _refreshDio.httpClientAdapter = adapter;
+    }
+    _dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: _attachToken, onError: _refreshOn401));
+  }
+
+  static const _authenticatedKey = 'bookkeeper.authenticated';
+  static const _retriedKey = 'bookkeeper.retried';
+
+  static BaseOptions _options(String baseUrl) => BaseOptions(
+        baseUrl: baseUrl,
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 20),
+        contentType: Headers.jsonContentType,
+        responseType: ResponseType.json,
+      );
+
+  final TokenStorage _tokens;
+  final Dio _dio;
+  final Dio _refreshDio;
+  final _sessionExpired = StreamController<void>.broadcast();
+
+  /// Fires when the refresh token is no longer accepted: the user must log in again.
+  Stream<void> get sessionExpired => _sessionExpired.stream;
+
+  Future<T> get<T>(String path, {Map<String, Object?>? query, required Decoder<T> decode}) async =>
+      decode(_asMap(await _send(path, 'GET', query: query)));
+
+  Future<List<T>> getList<T>(String path, {Map<String, Object?>? query, required Decoder<T> decode}) async {
+    final data = await _send(path, 'GET', query: query);
+    return [for (final item in data as List) decode(_asMap(item))];
+  }
+
+  Future<T> post<T>(String path, RequestDto body, {required Decoder<T> decode, bool authenticated = true}) async =>
+      decode(_asMap(await _send(path, 'POST', body: body, authenticated: authenticated)));
+
+  Future<void> postVoid(String path, RequestDto body, {bool authenticated = true}) =>
+      _send(path, 'POST', body: body, authenticated: authenticated);
+
+  Future<T> patch<T>(String path, RequestDto body, {required Decoder<T> decode}) async =>
+      decode(_asMap(await _send(path, 'PATCH', body: body)));
+
+  Future<T> put<T>(String path, RequestDto body, {required Decoder<T> decode}) async =>
+      decode(_asMap(await _send(path, 'PUT', body: body)));
+
+  Future<void> delete(String path, {Map<String, Object?>? query}) => _send(path, 'DELETE', query: query);
+
+  Future<Object?> _send(String path, String method,
+      {Map<String, Object?>? query, RequestDto? body, bool authenticated = true}) async {
+    try {
+      final response = await _dio.request<Object?>(
+        path,
+        data: body?.toJson(),
+        queryParameters: query == null ? null : {
+          for (final entry in query.entries)
+            if (entry.value != null) entry.key: entry.value,
+        },
+        options: Options(method: method, extra: {_authenticatedKey: authenticated}),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  static JsonMap _asMap(Object? data) => Map<String, Object?>.from(data as Map);
+
+  static ApiException _toApiException(DioException e) {
+    if (e.error is ApiException) return e.error as ApiException;
+    final response = e.response;
+    if (response == null) return ApiException.network();
+    return ApiException.fromProblem(response.statusCode ?? 0, response.data);
+  }
+
+  Future<void> _attachToken(RequestOptions options, RequestInterceptorHandler handler) async {
+    if (options.extra[_authenticatedKey] != false) {
+      final tokens = await _tokens.read();
+      if (tokens != null) options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
+    }
+    handler.next(options);
+  }
+
+  Future<void> _refreshOn401(DioException error, ErrorInterceptorHandler handler) async {
+    final options = error.requestOptions;
+    final eligible = error.response?.statusCode == 401 &&
+        options.extra[_authenticatedKey] != false &&
+        options.extra[_retriedKey] != true;
+    if (!eligible) return handler.next(error);
+
+    final current = await _tokens.read();
+    if (current == null) return handler.next(error);
+
+    // Requests are queued: a concurrent 401 may arrive after another one already
+    // rotated the pair. Then the token it was sent with is stale; just retry.
+    final sentWith = options.headers['Authorization'];
+    var fresh = current;
+    if (sentWith == 'Bearer ${current.accessToken}') {
+      try {
+        final response = await _refreshDio.post<Map<String, Object?>>(
+          '/auth/refresh',
+          data: {'refreshToken': current.refreshToken},
+        );
+        fresh = AuthTokens(
+          accessToken: response.data!['accessToken'] as String,
+          refreshToken: response.data!['refreshToken'] as String,
+        );
+        await _tokens.save(fresh);
+      } on DioException catch (refreshError) {
+        await _tokens.clear();
+        _sessionExpired.add(null);
+        return handler.next(refreshError.response == null ? refreshError : error);
+      }
+    }
+
+    options.extra[_retriedKey] = true;
+    options.headers['Authorization'] = 'Bearer ${fresh.accessToken}';
+    try {
+      handler.resolve(await _dio.fetch<Object?>(options));
+    } on DioException catch (retryError) {
+      handler.next(retryError);
+    }
+  }
+}

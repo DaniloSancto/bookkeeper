@@ -1,0 +1,75 @@
+import 'package:equatable/equatable.dart';
+
+/// Stable `code` values of the backend problem contract. UI decisions branch
+/// on these, never on the human-readable `detail`.
+abstract final class ApiErrorCode {
+  static const invalidCredentials = 'INVALID_CREDENTIALS';
+  static const invalidRefreshToken = 'INVALID_REFRESH_TOKEN';
+  static const emailInUse = 'EMAIL_IN_USE';
+  static const categoryNameInUse = 'CATEGORY_NAME_IN_USE';
+  static const categoryNotFound = 'CATEGORY_NOT_FOUND';
+  static const expenseNotFound = 'EXPENSE_NOT_FOUND';
+  static const expenseLinkedToLoan = 'EXPENSE_LINKED_TO_LOAN';
+  static const incomeLinkedToLoan = 'INCOME_LINKED_TO_LOAN';
+  static const loanHasPaidInstallments = 'LOAN_HAS_PAID_INSTALLMENTS';
+  static const malformedRequest = 'MALFORMED_REQUEST';
+  static const invalidDateRange = 'INVALID_DATE_RANGE';
+
+  /// Client-side only: the request never got an HTTP answer.
+  static const network = 'NETWORK_ERROR';
+
+  /// Client-side only: the answer did not follow the problem contract.
+  static const unknown = 'UNKNOWN';
+
+  static const _cascadeConflicts = {expenseLinkedToLoan, incomeLinkedToLoan, loanHasPaidInstallments};
+}
+
+/// An API error as described by the backend problem contract
+/// (`{status, title, detail, code, ...extra}`).
+class ApiException extends Equatable implements Exception {
+  const ApiException({
+    required this.status,
+    required this.code,
+    this.title,
+    this.detail,
+    this.properties = const {},
+  });
+
+  factory ApiException.fromProblem(int status, Object? body) {
+    if (body is! Map) {
+      return ApiException(status: status, code: ApiErrorCode.unknown, detail: body?.toString());
+    }
+    final json = Map<String, Object?>.from(body);
+    const standard = {'type', 'title', 'status', 'detail', 'instance', 'code'};
+    return ApiException(
+      status: (json['status'] as num?)?.toInt() ?? status,
+      code: json['code'] as String? ?? ApiErrorCode.unknown,
+      title: json['title'] as String?,
+      detail: json['detail'] as String?,
+      properties: {
+        for (final entry in json.entries)
+          if (!standard.contains(entry.key)) entry.key: entry.value,
+      },
+    );
+  }
+
+  factory ApiException.network() =>
+      const ApiException(status: 0, code: ApiErrorCode.network, detail: 'Sem conexão com o servidor');
+
+  final int status;
+  final String code;
+  final String? title;
+  final String? detail;
+
+  /// Extra context a problem carries, e.g. `loanId` on a cascade conflict.
+  final Map<String, Object?> properties;
+
+  /// A 409 that only asks for confirmation: repeating with `cascade=true` proceeds.
+  bool get isCascadeConflict => ApiErrorCode._cascadeConflicts.contains(code);
+
+  @override
+  List<Object?> get props => [status, code, title, detail, properties];
+
+  @override
+  String toString() => 'ApiException($status $code: $detail)';
+}
