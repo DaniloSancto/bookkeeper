@@ -2,6 +2,7 @@ package dev.danilosantos.bookkeeper.expense;
 
 import dev.danilosantos.bookkeeper.category.exception.CategoryNotFoundException;
 import dev.danilosantos.bookkeeper.category.repository.CategoryRepository;
+import dev.danilosantos.bookkeeper.common.range.DateRange;
 import dev.danilosantos.bookkeeper.expense.dto.CreateExpenseRequest;
 import dev.danilosantos.bookkeeper.expense.dto.ExpenseResponse;
 import dev.danilosantos.bookkeeper.expense.dto.UpdateExpenseRequest;
@@ -24,6 +25,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -163,6 +165,19 @@ class ExpenseServiceTest {
         List<ExpenseResponse> responses = service().findAll(EMAIL);
 
         assertThat(responses).extracting(ExpenseResponse::id).containsExactly(1L, 2L);
+    }
+
+    @Test
+    void listsCallersExpensesPaidWithinTheDateRange() {
+        givenActiveUser();
+        DateRange october = DateRange.of(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31));
+        when(expenseRepository.findAllByUserIdAndActiveTrueAndPaidAtGreaterThanEqualAndPaidAtLessThanOrderByPaidAtAscIdAsc(
+                USER_ID, LocalDateTime.of(2026, 10, 1, 0, 0), LocalDateTime.of(2026, 11, 1, 0, 0)))
+                .thenReturn(List.of(ownedExpense(4L)));
+
+        List<ExpenseResponse> responses = service().findAll(EMAIL, october);
+
+        assertThat(responses).extracting(ExpenseResponse::id).containsExactly(4L);
     }
 
     @Test

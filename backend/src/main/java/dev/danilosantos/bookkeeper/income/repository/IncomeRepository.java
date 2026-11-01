@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +15,9 @@ public interface IncomeRepository extends JpaRepository<Income, Long> {
     Optional<Income> findByIdAndUserIdAndActiveTrue(Long id, Integer userId);
 
     List<Income> findAllByUserIdAndActiveTrueOrderByIdAsc(Integer userId);
+
+    List<Income> findAllByUserIdAndActiveTrueAndReceivedOnBetweenOrderByReceivedOnAscIdAsc(
+            Integer userId, LocalDate from, LocalDate to);
 
     Optional<Income> findByLoanId(Long loanId);
 

@@ -88,6 +88,33 @@ class IncomeControllerTest {
     }
 
     @Test
+    void filtersIncomesByReceivedOnPeriodWithBothEndsInclusive() {
+        String token = registerAndLogin("income-period@example.com");
+        IncomeResponse first = createIncome(token,
+                new CreateIncomeRequest(BigDecimal.ONE, null, LocalDate.of(2026, 10, 1), null));
+        IncomeResponse last = createIncome(token,
+                new CreateIncomeRequest(BigDecimal.TWO, null, LocalDate.of(2026, 10, 31), null));
+        createIncome(token, new CreateIncomeRequest(BigDecimal.TEN, null, LocalDate.of(2026, 11, 1), null));
+
+        ResponseEntity<IncomeResponse[]> response = restTemplate.exchange("/incomes?from=2026-10-01&to=2026-10-31",
+                HttpMethod.GET, new HttpEntity<>(authHeaders(token)), IncomeResponse[].class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).extracting(IncomeResponse::id).containsExactly(first.id(), last.id());
+    }
+
+    @Test
+    void rejectsHalfOpenIncomePeriod() {
+        String token = registerAndLogin("income-period-half@example.com");
+
+        ResponseEntity<String> response = restTemplate.exchange("/incomes?from=2026-10-01", HttpMethod.GET,
+                new HttpEntity<>(authHeaders(token)), String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).contains("\"code\":\"INVALID_DATE_RANGE\"");
+    }
+
+    @Test
     void rejectsIncomeEndpointsWithoutToken() {
         ResponseEntity<String> response = restTemplate.getForEntity("/incomes", String.class);
 

@@ -2,6 +2,7 @@ package dev.danilosantos.bookkeeper.income;
 
 import dev.danilosantos.bookkeeper.category.exception.CategoryNotFoundException;
 import dev.danilosantos.bookkeeper.category.repository.CategoryRepository;
+import dev.danilosantos.bookkeeper.common.range.DateRange;
 import dev.danilosantos.bookkeeper.income.dto.CreateIncomeRequest;
 import dev.danilosantos.bookkeeper.income.dto.IncomeResponse;
 import dev.danilosantos.bookkeeper.income.dto.UpdateIncomeRequest;
@@ -148,6 +149,19 @@ class IncomeServiceTest {
         List<IncomeResponse> responses = service().findAll(EMAIL);
 
         assertThat(responses).extracting(IncomeResponse::id).containsExactly(1L, 2L);
+    }
+
+    @Test
+    void listsCallersIncomesReceivedWithinTheDateRange() {
+        givenActiveUser();
+        DateRange october = DateRange.of(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31));
+        when(incomeRepository.findAllByUserIdAndActiveTrueAndReceivedOnBetweenOrderByReceivedOnAscIdAsc(
+                USER_ID, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31)))
+                .thenReturn(List.of(ownedIncome(4L)));
+
+        List<IncomeResponse> responses = service().findAll(EMAIL, october);
+
+        assertThat(responses).extracting(IncomeResponse::id).containsExactly(4L);
     }
 
     @Test

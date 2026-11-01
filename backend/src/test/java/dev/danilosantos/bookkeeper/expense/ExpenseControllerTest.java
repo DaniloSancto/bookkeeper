@@ -89,6 +89,35 @@ class ExpenseControllerTest {
     }
 
     @Test
+    void filtersExpensesByPaidAtPeriodWithBothDaysInclusive() {
+        String token = registerAndLogin("expense-period@example.com");
+        ExpenseResponse first = createExpense(token, new CreateExpenseRequest(BigDecimal.ONE, null, null, null, null,
+                LocalDateTime.of(2026, 10, 1, 0, 0), null));
+        ExpenseResponse last = createExpense(token, new CreateExpenseRequest(BigDecimal.TWO, null, null, null, null,
+                LocalDateTime.of(2026, 10, 31, 23, 30), null));
+        createExpense(token, new CreateExpenseRequest(BigDecimal.TEN, null, null, null, null,
+                LocalDateTime.of(2026, 11, 1, 0, 0), null));
+        createExpense(token, createRequest(BigDecimal.TEN, null, null));
+
+        ResponseEntity<ExpenseResponse[]> response = restTemplate.exchange("/expenses?from=2026-10-01&to=2026-10-31",
+                HttpMethod.GET, new HttpEntity<>(authHeaders(token)), ExpenseResponse[].class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).extracting(ExpenseResponse::id).containsExactly(first.id(), last.id());
+    }
+
+    @Test
+    void rejectsInvertedExpensePeriod() {
+        String token = registerAndLogin("expense-period-inverted@example.com");
+
+        ResponseEntity<String> response = restTemplate.exchange("/expenses?from=2026-10-31&to=2026-10-01",
+                HttpMethod.GET, new HttpEntity<>(authHeaders(token)), String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).contains("\"code\":\"INVALID_DATE_RANGE\"");
+    }
+
+    @Test
     void rejectsExpenseEndpointsWithoutToken() {
         ResponseEntity<String> response = restTemplate.getForEntity("/expenses", String.class);
 

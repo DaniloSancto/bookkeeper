@@ -2,6 +2,7 @@ package dev.danilosantos.bookkeeper.income.service;
 
 import dev.danilosantos.bookkeeper.category.exception.CategoryNotFoundException;
 import dev.danilosantos.bookkeeper.category.repository.CategoryRepository;
+import dev.danilosantos.bookkeeper.common.range.DateRange;
 import dev.danilosantos.bookkeeper.income.dto.CreateIncomeRequest;
 import dev.danilosantos.bookkeeper.income.dto.IncomeResponse;
 import dev.danilosantos.bookkeeper.income.dto.UpdateIncomeRequest;
@@ -52,6 +53,15 @@ public class IncomeService {
     @Transactional(readOnly = true)
     public List<IncomeResponse> findAll(String email) {
         return incomeRepository.findAllByUserIdAndActiveTrueOrderByIdAsc(findActiveUserIdOrThrow(email)).stream()
+                .map(IncomeResponse::from)
+                .toList();
+    }
+
+    /** Incomes without {@code receivedOn} have no place in a period, so they only show up unfiltered. */
+    @Transactional(readOnly = true)
+    public List<IncomeResponse> findAll(String email, DateRange period) {
+        return incomeRepository.findAllByUserIdAndActiveTrueAndReceivedOnBetweenOrderByReceivedOnAscIdAsc(
+                        findActiveUserIdOrThrow(email), period.from(), period.to()).stream()
                 .map(IncomeResponse::from)
                 .toList();
     }

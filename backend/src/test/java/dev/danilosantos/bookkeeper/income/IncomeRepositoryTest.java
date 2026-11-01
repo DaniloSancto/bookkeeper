@@ -112,6 +112,31 @@ class IncomeRepositoryTest {
     }
 
     @Test
+    void listsOnlyOwnersActiveIncomesReceivedWithinThePeriodOrderedByDate() {
+        User owner = persistUser("income-repo-period@example.com");
+        User other = persistUser("income-repo-other-period@example.com");
+        Income last = incomeFor(owner);
+        last.setReceivedOn(LocalDate.of(2026, 10, 31));
+        Income first = incomeFor(owner);
+        first.setReceivedOn(LocalDate.of(2026, 10, 1));
+        Income before = incomeFor(owner);
+        before.setReceivedOn(LocalDate.of(2026, 9, 30));
+        Income after = incomeFor(owner);
+        after.setReceivedOn(LocalDate.of(2026, 11, 1));
+        Income deleted = incomeFor(owner);
+        deleted.setReceivedOn(LocalDate.of(2026, 10, 10));
+        deleted.setActive(false);
+        Income otherUsers = incomeFor(other);
+        otherUsers.setReceivedOn(LocalDate.of(2026, 10, 10));
+        incomeRepository.saveAll(List.of(last, first, before, after, deleted, otherUsers, incomeFor(owner)));
+
+        List<Income> found = incomeRepository.findAllByUserIdAndActiveTrueAndReceivedOnBetweenOrderByReceivedOnAscIdAsc(
+                owner.getId(), LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31));
+
+        assertThat(found).extracting(Income::getId).containsExactly(first.getId(), last.getId());
+    }
+
+    @Test
     void softDeletedIncomeRowStillExistsButIsExcludedFromActiveQueries() {
         User owner = persistUser("income-repo-soft-delete@example.com");
         Income saved = incomeRepository.save(incomeFor(owner));

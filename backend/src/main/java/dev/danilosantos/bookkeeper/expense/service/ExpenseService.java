@@ -2,6 +2,7 @@ package dev.danilosantos.bookkeeper.expense.service;
 
 import dev.danilosantos.bookkeeper.category.exception.CategoryNotFoundException;
 import dev.danilosantos.bookkeeper.category.repository.CategoryRepository;
+import dev.danilosantos.bookkeeper.common.range.DateRange;
 import dev.danilosantos.bookkeeper.expense.dto.CreateExpenseRequest;
 import dev.danilosantos.bookkeeper.expense.dto.ExpenseResponse;
 import dev.danilosantos.bookkeeper.expense.dto.UpdateExpenseRequest;
@@ -61,6 +62,16 @@ public class ExpenseService {
     @Transactional(readOnly = true)
     public List<ExpenseResponse> findAll(String email) {
         return expenseRepository.findAllByUserIdAndActiveTrueOrderByIdAsc(findActiveUserIdOrThrow(email)).stream()
+                .map(ExpenseResponse::from)
+                .toList();
+    }
+
+    /** Expenses without {@code paidAt} have no place in a period, so they only show up unfiltered. */
+    @Transactional(readOnly = true)
+    public List<ExpenseResponse> findAll(String email, DateRange period) {
+        return expenseRepository
+                .findAllByUserIdAndActiveTrueAndPaidAtGreaterThanEqualAndPaidAtLessThanOrderByPaidAtAscIdAsc(
+                        findActiveUserIdOrThrow(email), period.startInclusive(), period.endExclusive()).stream()
                 .map(ExpenseResponse::from)
                 .toList();
     }

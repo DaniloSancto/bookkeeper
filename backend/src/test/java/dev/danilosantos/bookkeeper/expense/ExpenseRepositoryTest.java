@@ -122,6 +122,33 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    void listsOnlyOwnersActiveExpensesPaidWithinThePeriodOrderedByPaidAt() {
+        User owner = persistUser("period-lister@example.com");
+        User other = persistUser("other-period-lister@example.com");
+        Expense lastSecond = expenseFor(owner);
+        lastSecond.setPaidAt(LocalDateTime.of(2026, 10, 31, 23, 59, 59));
+        Expense firstSecond = expenseFor(owner);
+        firstSecond.setPaidAt(LocalDateTime.of(2026, 10, 1, 0, 0));
+        Expense before = expenseFor(owner);
+        before.setPaidAt(LocalDateTime.of(2026, 9, 30, 23, 59, 59));
+        Expense after = expenseFor(owner);
+        after.setPaidAt(LocalDateTime.of(2026, 11, 1, 0, 0));
+        Expense deleted = expenseFor(owner);
+        deleted.setPaidAt(LocalDateTime.of(2026, 10, 10, 12, 0));
+        deleted.setActive(false);
+        Expense otherUsers = expenseFor(other);
+        otherUsers.setPaidAt(LocalDateTime.of(2026, 10, 10, 12, 0));
+        expenseRepository.saveAll(List.of(lastSecond, firstSecond, before, after, deleted, otherUsers,
+                expenseFor(owner)));
+
+        List<Expense> found = expenseRepository
+                .findAllByUserIdAndActiveTrueAndPaidAtGreaterThanEqualAndPaidAtLessThanOrderByPaidAtAscIdAsc(
+                        owner.getId(), LocalDateTime.of(2026, 10, 1, 0, 0), LocalDateTime.of(2026, 11, 1, 0, 0));
+
+        assertThat(found).extracting(Expense::getId).containsExactly(firstSecond.getId(), lastSecond.getId());
+    }
+
+    @Test
     void softDeletedExpenseRowStillExistsButIsExcludedFromActiveQueries() {
         User owner = persistUser("soft-delete-expense@example.com");
         Expense saved = expenseRepository.save(expenseFor(owner));

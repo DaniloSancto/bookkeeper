@@ -1,9 +1,12 @@
 package dev.danilosantos.bookkeeper.income.controller;
 
+import dev.danilosantos.bookkeeper.common.range.DateRange;
 import dev.danilosantos.bookkeeper.income.dto.CreateIncomeRequest;
 import dev.danilosantos.bookkeeper.income.dto.IncomeResponse;
 import dev.danilosantos.bookkeeper.income.dto.UpdateIncomeRequest;
 import dev.danilosantos.bookkeeper.income.service.IncomeService;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -37,9 +41,15 @@ public class IncomeController {
         return ResponseEntity.created(URI.create("/incomes/" + created.id())).body(created);
     }
 
+    /** {@code from}/{@code to} (inclusive, {@code yyyy-MM-dd}) filter by period; send both or neither. */
     @GetMapping
-    public List<IncomeResponse> findAll(@AuthenticationPrincipal Jwt jwt) {
-        return incomeService.findAll(jwt.getSubject());
+    public List<IncomeResponse> findAll(@AuthenticationPrincipal Jwt jwt,
+                                        @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+                                        @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+        if (from == null && to == null) {
+            return incomeService.findAll(jwt.getSubject());
+        }
+        return incomeService.findAll(jwt.getSubject(), DateRange.of(from, to));
     }
 
     @GetMapping("/{id}")
