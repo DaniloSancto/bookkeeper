@@ -1,0 +1,21 @@
+import 'package:bookkeeper/features/auth/data/auth_repository.dart';
+import 'package:bookkeeper/features/category/data/category_repository.dart';
+import 'package:bookkeeper/features/expense/data/dto/expense_dto.dart';
+import 'package:bookkeeper/features/expense/data/expense_repository.dart';
+import 'package:bookkeeper/features/income/data/income_repository.dart';
+import 'package:bookkeeper/core/period/year_month.dart';
+import 'package:mocktail/mocktail.dart';
+
+class MockAuthRepository extends Mock implements AuthRepository {}
+
+class MockExpenseRepository extends Mock implements ExpenseRepository {}
+
+class MockIncomeRepository extends Mock implements IncomeRepository {}
+
+class MockCategoryRepository extends Mock implements CategoryRepository {}
+
+void registerFallbacks() {
+  registerFallbackValue(const YearMonth(2000, 1));
+  registerFallbackValue(const CreateExpenseRequest());
+  registerFallbackValue(UpdateExpenseRequest());
+}
