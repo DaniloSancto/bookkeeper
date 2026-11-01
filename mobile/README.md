@@ -1,17 +1,22 @@
-# bookkeeper
+# Bookkeeper mobile
 
-Bookkeeper mobile app
+Flutter app (Android + iOS) for the Bookkeeper API: expense control and a monthly dashboard.
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+Start the backend (`cd backend && ./mvnw spring-boot:run`), then:
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+flutter run                                              # Android emulator -> http://10.0.2.2:8080
+flutter run --dart-define=API_BASE_URL=http://localhost:8080      # iOS simulator
+flutter run --dart-define=API_BASE_URL=http://192.168.0.10:8080   # physical device (machine's LAN IP)
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Test
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+flutter test
+flutter analyze
+```
+
+Architecture and conventions: see the root `CLAUDE.md` ("Mobile architecture").
