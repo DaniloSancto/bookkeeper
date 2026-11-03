@@ -14,6 +14,11 @@ spring:
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
+  # Bank statement PDFs (preview only reads them in memory).
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
 
 bookkeeper:
   auth:

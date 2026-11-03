@@ -1,0 +1,96 @@
+package dev.danilosantos.bookkeeper.statement;
+
+import dev.danilosantos.bookkeeper.expense.entity.Expense;
+import dev.danilosantos.bookkeeper.expense.repository.ExpenseRepository;
+import dev.danilosantos.bookkeeper.income.entity.Income;
+import dev.danilosantos.bookkeeper.income.repository.IncomeRepository;
+import dev.danilosantos.bookkeeper.statement.entity.StatementImportedLine;
+import dev.danilosantos.bookkeeper.statement.repository.StatementImportedLineRepository;
+import dev.danilosantos.bookkeeper.user.entity.User;
+import dev.danilosantos.bookkeeper.user.repository.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+class StatementImportedLineRepositoryTest {
+
+    @Autowired
+    private StatementImportedLineRepository repository;
+
+    @Autowired
+    private ExpenseRepository expenseRepository;
+
+    @Autowired
+    private IncomeRepository incomeRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private User persistUser(String email) {
+        User user = new User();
+        user.setName("Statement Owner");
+        user.setEmail(email);
+        user.setPassword("hashed-password");
+        return userRepository.save(user);
+    }
+
+    private Expense persistExpense(User owner, boolean active) {
+        Expense expense = new Expense();
+        expense.setUserId(owner.getId());
+        expense.setAmount(new BigDecimal("10.00"));
+        expense.setActive(active);
+        return expenseRepository.save(expense);
+    }
+
+    private Income persistIncome(User owner) {
+        Income income = new Income();
+        income.setUserId(owner.getId());
+        income.setAmount(new BigDecimal("10.00"));
+        return incomeRepository.save(income);
+    }
+
+    private void record(User owner, String fingerprint, Long expenseId, Long incomeId) {
+        StatementImportedLine line = new StatementImportedLine();
+        line.setUserId(owner.getId());
+        line.setFingerprint(fingerprint);
+        line.setExpenseId(expenseId);
+        line.setIncomeId(incomeId);
+        line.setImportedAt(Instant.now());
+        repository.save(line);
+    }
+
+    @Test
+    void findsOnlyTheCallersFingerprintsWhoseRecordIsStillActive() {
+        User owner = persistUser("statement-repo-owner@example.com");
+        User other = persistUser("statement-repo-other@example.com");
+        record(owner, "active-expense", persistExpense(owner, true).getId(), null);
+        record(owner, "deleted-expense", persistExpense(owner, false).getId(), null);
+        record(owner, "active-income", null, persistIncome(owner).getId());
+        record(other, "other-user", persistExpense(other, true).getId(), null);
+        record(owner, "not-asked", persistExpense(owner, true).getId(), null);
+
+        List<String> found = repository.findImportedFingerprints(owner.getId(),
+                List.of("active-expense", "deleted-expense", "active-income", "other-user", "unknown"));
+
+        assertThat(found).containsExactlyInAnyOrder("active-expense", "active-income");
+    }
+
+    @Test
+    void anImportAfterTheRecordWasDeletedCountsAgain() {
+        User owner = persistUser("statement-repo-reimport@example.com");
+        record(owner, "reimported", persistExpense(owner, false).getId(), null);
+        record(owner, "reimported", persistExpense(owner, true).getId(), null);
+
+        assertThat(repository.findImportedFingerprints(owner.getId(), List.of("reimported")))
+                .containsExactly("reimported");
+    }
+}

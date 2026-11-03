@@ -36,3 +36,5 @@ build/
 .claude/
 
 .env
+### Real bank statements (personal data, never commit) ###
+samples/

@@ -1,0 +1,74 @@
+Extrato_PF_A4_Inteligente - 27/11/2024
+BALP_UY_XXXX0000_XXXX0926.PIM -
+Pagina: 1/3
+EXTRATO CONSOLIDADO INTELIGENTE
+setembro/2026
+Prezada Maria,
+Sua segurança é importante para nós!
+Fale Conosco
+Loja: CIDADE-FICTICIA (1111) (041) 0000-0000
+Resumo - setembro/2026
+Nome
+MARIA TESTE EXEMPLO
+Agência
+1111
+Conta Corrente
+01.222222-2
+(=) Saldo de Conta Corrente em 31/08 10,00-
+(+) Total de Créditos 3.000,51
+Depósitos / Transferências 500,00
+Salário e Proventos 2.500,00
+Outros Créditos 0,51
+(-) Total de Débitos 1.333,27
+Compras com Cartão de Débito 160,00
+Pagamentos / Transferências 1.168,90
+Outros Débitos 4,37
+(=) Saldo de Conta Corrente em 30/09 1.657,24
+Conta Corrente
+Movimentação
+Data Descrição Nº Documento Movimento (R$) Saldo (R$)
+SALDO EM 31/08 10,00-
+01/09 LIQUIDO DE VENCIMENTO EMPRESA FICTICIA S/A 010901 2.500,00
+PIX ENVIADO
+Maria Teste Exemplo
+- 1.000,00-
+PIX ENVIADO
+Padaria Imaginaria Ltda
+- 45,90-
+IOF ADICIONAL - AUTOMATICO
+PERIODO: 01/08 A 31/08/26
+- 0,38- 1.443,72
+EXTRATO CONSOLIDADO INTELIGENTE
+setembro/2026
+Extrato_PF_A4_Inteligente - 27/11/2024
+BALP_UY_XXXX0000_XXXX0926.PIM -
+Pagina: 2/3
+Data Descrição Nº Documento Movimento (R$) Saldo (R$)
+02/09 DEBITO VISA ELECTRON BRASIL
+31/08 POSTO FICTICIO
+594471 100,00- 1.343,72
+08/09 PIX RECEBIDO
+Maria Teste Exemplo
+- 500,00
+REMUNERACAO APLICACAO AUTOMATICA - 0,51 1.844,23
+DEBITO VISA ELECTRON BRASIL
+06/09 MERCADO EXEMPLO
+282571 30,00-
+DEBITO VISA ELECTRON BRASIL
+06/09 MERCADO EXEMPLO
+282572 30,00- 1.784,23
+24/09 PIX ENVIADO Loja Marketplace - 123,00- 1.661,23
+JUROS SALDO UTILIZ ATE LIMITE
+PERIODO: 26/08 A 25/09/26
+- 3,99- 1.657,24
+SALDO EM 30/09 1.657,24
+Se você não tem Limite da Conta e a sua conta ficou com saldo devedor, terá sido prestado o serviço de Adiantamento a Depositantes.
+Saldos por Período
+Dia Saldo de Conta Corrente
+01 1.443,72
+Extrato_PF_A4_Inteligente - 27/11/2024
+BALP_UY_XXXX0000_XXXX0926.PIM -
+Pagina: 3/3
+Compras com Cartão de Débito
+Data Número do Cartão1 Estabelecimento Valor (R$)
+31/08 4108.0000 POSTO FICTICIO 100,00
