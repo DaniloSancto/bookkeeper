@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import 'package:bookkeeper/core/contract/contract.dart';
 import 'package:bookkeeper/core/contract/money.dart';
 import 'package:bookkeeper/core/contract/patch.dart';
 import 'package:bookkeeper/core/network/api_client.dart';
@@ -7,6 +9,8 @@ import 'package:bookkeeper/features/auth/data/auth_repository.dart';
 import 'package:bookkeeper/features/expense/data/dto/expense_dto.dart';
 import 'package:bookkeeper/features/expense/data/expense_repository.dart';
 import 'package:bookkeeper/features/income/data/income_repository.dart';
+import 'package:bookkeeper/features/statement/data/dto/statement_dto.dart';
+import 'package:bookkeeper/features/statement/data/statement_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_adapter.dart';
@@ -85,6 +89,43 @@ void main() {
       expect(adapter.requests.single.uri.path, '/auth/logout');
       expect(adapter.requests.single.data, {'refreshToken': 'r'});
       expect(await tokens.read(), isNull);
+    });
+  });
+
+  group('ApiStatementRepository', () {
+    test('previews a PDF as multipart with its password', () async {
+      adapter.handler = (_) => json({
+            'bank': 'NUBANK',
+            'reconciled': true,
+            'parsedIn': 0,
+            'parsedOut': 0,
+            'lines': <Object?>[],
+          }, 200);
+
+      final preview = await ApiStatementRepository(client)
+          .preview(const UploadFile(bytes: [1, 2, 3], filename: 'extrato.pdf'), password: '12345');
+
+      expect(preview.bank, Bank.nubank);
+      final request = adapter.requests.single;
+      expect(request.uri.path, '/statements/preview');
+      final form = request.data as FormData;
+      expect(form.fields.map((f) => '${f.key}=${f.value}'), ['password=12345']);
+      expect(form.files.single.value.filename, 'extrato.pdf');
+    });
+
+    test('imports the confirmed lines', () async {
+      adapter.handler = (_) => json({'expensesCreated': 1, 'incomesCreated': 0}, 200);
+      final line = ImportStatementLineRequest(
+          fingerprint: 'f', type: StatementLineType.expense, date: DateTime(2026, 9, 1), amount: const Money(500));
+
+      final result = await ApiStatementRepository(client).importLines(ImportStatementRequest([line]));
+
+      expect(result, const ImportStatementResponse(expensesCreated: 1, incomesCreated: 0));
+      expect(adapter.requests.single.method, 'POST');
+      expect(adapter.requests.single.uri.path, '/statements/import');
+      expect(adapter.requests.single.data, {
+        'lines': [line.toJson()],
+      });
     });
   });
 }

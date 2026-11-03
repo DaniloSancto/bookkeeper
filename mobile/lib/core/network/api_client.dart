@@ -63,12 +63,23 @@ class ApiClient {
 
   Future<void> delete(String path, {Map<String, Object?>? query}) => _send(path, 'DELETE', query: query);
 
+  /// POSTs [file] as the `file` part of a multipart form, next to the non-null [fields].
+  Future<T> upload<T>(String path,
+      {required UploadFile file, Map<String, String?> fields = const {}, required Decoder<T> decode}) async {
+    final form = FormData.fromMap({
+      for (final entry in fields.entries)
+        if (entry.value != null) entry.key: entry.value,
+      'file': MultipartFile.fromBytes(file.bytes, filename: file.filename),
+    });
+    return decode(_asMap(await _send(path, 'POST', data: form)));
+  }
+
   Future<Object?> _send(String path, String method,
-      {Map<String, Object?>? query, RequestDto? body, bool authenticated = true}) async {
+      {Map<String, Object?>? query, RequestDto? body, Object? data, bool authenticated = true}) async {
     try {
       final response = await _dio.request<Object?>(
         path,
-        data: body?.toJson(),
+        data: data ?? body?.toJson(),
         queryParameters: query == null ? null : {
           for (final entry in query.entries)
             if (entry.value != null) entry.key: entry.value,
@@ -132,6 +143,9 @@ class ApiClient {
 
     options.extra[_retriedKey] = true;
     options.headers['Authorization'] = 'Bearer ${fresh.accessToken}';
+    // A multipart body is a one-shot stream: the first attempt already consumed it.
+    final data = options.data;
+    if (data is FormData) options.data = data.clone();
     try {
       handler.resolve(await _dio.fetch<Object?>(options));
     } on DioException catch (retryError) {

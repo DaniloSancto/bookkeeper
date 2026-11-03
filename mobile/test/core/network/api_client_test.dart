@@ -1,4 +1,4 @@
-
+import 'package:dio/dio.dart';
 import 'package:bookkeeper/core/contract/contract.dart';
 import 'package:bookkeeper/core/network/api_client.dart';
 import 'package:bookkeeper/core/network/api_exception.dart';
@@ -78,6 +78,41 @@ void main() {
     expect(body, {'ok': true});
     expect(await tokens.read(), const AuthTokens(accessToken: 'access-2', refreshToken: 'refresh-2'));
     expect(adapter.requests.map((r) => r.path), ['/users/me', '/auth/refresh', '/users/me']);
+  });
+
+  test('uploads a file as multipart with its text fields, dropping null ones', () async {
+    adapter.handler = (_) => json({'value': 'read'}, 200);
+
+    final value = await client.upload('/files', file: const UploadFile(bytes: [37, 80, 68, 70], filename: 'x.pdf'),
+        fields: {'password': '123', 'note': null}, decode: (j) => j['value'] as String);
+
+    expect(value, 'read');
+    final request = adapter.requests.single;
+    expect(request.method, 'POST');
+    expect(request.headers['Authorization'], 'Bearer access-1');
+    expect(request.contentType, startsWith('multipart/form-data'));
+    final form = request.data as FormData;
+    expect(form.fields.map((f) => '${f.key}=${f.value}'), ['password=123']);
+    expect(form.files.single.key, 'file');
+    expect(form.files.single.value.filename, 'x.pdf');
+    expect(form.files.single.value.length, 4);
+  });
+
+  test('a multipart upload is sent again after the 401 refresh', () async {
+    adapter.handler = (options) {
+      if (options.path.endsWith('/auth/refresh')) {
+        return json({'accessToken': 'access-2', 'refreshToken': 'refresh-2', 'tokenType': 'Bearer', 'expiresIn': 900},
+            200);
+      }
+      return options.headers['Authorization'] == 'Bearer access-2' ? json({'ok': true}, 200) : json(null, 401);
+    };
+
+    final body = await client.upload('/files', file: const UploadFile(bytes: [1, 2], filename: 'x.pdf'),
+        decode: (j) => j);
+
+    expect(body, {'ok': true});
+    expect(adapter.requests.map((r) => r.path), ['/files', '/auth/refresh', '/files']);
+    expect((adapter.requests.last.data as FormData).files.single.value.filename, 'x.pdf');
   });
 
   test('when refresh is rejected the session ends: tokens cleared and listeners told', () async {

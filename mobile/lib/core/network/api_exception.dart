@@ -14,6 +14,11 @@ abstract final class ApiErrorCode {
   static const loanHasPaidInstallments = 'LOAN_HAS_PAID_INSTALLMENTS';
   static const malformedRequest = 'MALFORMED_REQUEST';
   static const invalidDateRange = 'INVALID_DATE_RANGE';
+  static const statementPasswordRequired = 'STATEMENT_PASSWORD_REQUIRED';
+  static const statementPasswordInvalid = 'STATEMENT_PASSWORD_INVALID';
+  static const statementUnrecognized = 'STATEMENT_UNRECOGNIZED';
+  static const statementUnreadable = 'STATEMENT_UNREADABLE';
+  static const statementImportInvalid = 'STATEMENT_IMPORT_INVALID';
 
   /// Client-side only: the request never got an HTTP answer.
   static const network = 'NETWORK_ERROR';

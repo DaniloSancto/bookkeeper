@@ -10,6 +10,7 @@ import 'features/auth/data/auth_repository.dart';
 import 'features/category/data/category_repository.dart';
 import 'features/expense/data/expense_repository.dart';
 import 'features/income/data/income_repository.dart';
+import 'features/statement/data/statement_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,5 +25,6 @@ Future<void> main() async {
     expenses: ApiExpenseRepository(client),
     incomes: ApiIncomeRepository(client),
     categories: ApiCategoryRepository(client),
+    statements: ApiStatementRepository(client),
   ));
 }

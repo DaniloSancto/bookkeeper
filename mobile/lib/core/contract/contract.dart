@@ -16,3 +16,11 @@ typedef Decoder<T> = T Function(JsonMap json);
 abstract interface class RequestDto {
   JsonMap toJson();
 }
+
+/// A file sent as one part of a `multipart/form-data` request.
+class UploadFile {
+  const UploadFile({required this.bytes, required this.filename});
+
+  final List<int> bytes;
+  final String filename;
+}

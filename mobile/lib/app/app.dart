@@ -8,6 +8,7 @@ import '../features/auth/view/login_page.dart';
 import '../features/category/data/category_repository.dart';
 import '../features/expense/data/expense_repository.dart';
 import '../features/income/data/income_repository.dart';
+import '../features/statement/data/statement_repository.dart';
 import 'home_shell.dart';
 import 'theme.dart';
 
@@ -18,12 +19,14 @@ class BookkeeperApp extends StatelessWidget {
     required this.expenses,
     required this.incomes,
     required this.categories,
+    required this.statements,
   });
 
   final AuthRepository auth;
   final ExpenseRepository expenses;
   final IncomeRepository incomes;
   final CategoryRepository categories;
+  final StatementRepository statements;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +36,7 @@ class BookkeeperApp extends StatelessWidget {
         RepositoryProvider<ExpenseRepository>.value(value: expenses),
         RepositoryProvider<IncomeRepository>.value(value: incomes),
         RepositoryProvider<CategoryRepository>.value(value: categories),
+        RepositoryProvider<StatementRepository>.value(value: statements),
       ],
       child: BlocProvider(
         create: (_) => AuthCubit(auth)..start(),

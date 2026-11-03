@@ -5,6 +5,7 @@ import 'package:bookkeeper/features/auth/data/dto/auth_dto.dart';
 import 'package:bookkeeper/features/category/data/dto/category_dto.dart';
 import 'package:bookkeeper/features/expense/data/dto/expense_dto.dart';
 import 'package:bookkeeper/features/income/data/dto/income_dto.dart';
+import 'package:bookkeeper/features/statement/data/dto/statement_dto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Each DTO mirrors a backend record. These tests pin the JSON shape, so a
@@ -114,6 +115,132 @@ void main() {
       'expiresIn': 900,
     });
     expect(tokens.expiresIn, const Duration(seconds: 900));
+  });
+
+  group('statement', () {
+    test('StatementPreviewResponse reads the preview and its lines', () {
+      final preview = StatementPreviewResponse.fromJson({
+        'bank': 'SANTANDER',
+        'periodStart': '2026-09-01',
+        'periodEnd': '2026-09-30',
+        'reconciled': true,
+        'statementIn': 3000.51,
+        'statementOut': 1333.27,
+        'parsedIn': 3000.51,
+        'parsedOut': 1333.27,
+        'lines': [
+          {
+            'fingerprint': 'f1',
+            'date': '2026-08-31',
+            'type': 'EXPENSE',
+            'amount': 100.0,
+            'description': 'POSTO FICTICIO',
+            'counterparty': 'POSTO FICTICIO',
+            'paymentType': 'DEBIT',
+            'kind': 'REGULAR',
+            'duplicate': false,
+          },
+          {
+            'fingerprint': 'f2',
+            'date': '2026-09-08',
+            'type': 'INCOME',
+            'amount': 500,
+            'description': 'PIX RECEBIDO - Maria',
+            'counterparty': null,
+            'paymentType': null,
+            'kind': 'OWN_TRANSFER',
+            'duplicate': true,
+          },
+        ],
+      });
+
+      expect(preview.bank, Bank.santander);
+      expect(preview.periodStart, DateTime(2026, 9, 1));
+      expect(preview.periodEnd, DateTime(2026, 9, 30));
+      expect(preview.reconciled, isTrue);
+      expect(preview.statementIn, const Money(300051));
+      expect(preview.parsedOut, const Money(133327));
+      expect(preview.lines.first, StatementLineResponse(
+        fingerprint: 'f1',
+        date: DateTime(2026, 8, 31),
+        type: StatementLineType.expense,
+        amount: const Money(10000),
+        description: 'POSTO FICTICIO',
+        counterparty: 'POSTO FICTICIO',
+        paymentType: PaymentType.debit,
+        kind: StatementLineKind.regular,
+        duplicate: false,
+      ));
+      expect(preview.lines.last.type, StatementLineType.income);
+      expect(preview.lines.last.kind, StatementLineKind.ownTransfer);
+      expect(preview.lines.last.duplicate, isTrue);
+    });
+
+    test('StatementPreviewResponse tolerates totals the bank does not print', () {
+      final preview = StatementPreviewResponse.fromJson({
+        'bank': 'NUBANK',
+        'periodStart': null,
+        'periodEnd': null,
+        'reconciled': false,
+        'statementIn': null,
+        'statementOut': null,
+        'parsedIn': 0,
+        'parsedOut': 0,
+        'lines': <Object?>[],
+      });
+
+      expect(preview.bank, Bank.nubank);
+      expect(preview.statementIn, isNull);
+      expect(preview.lines, isEmpty);
+    });
+
+    test('ImportStatementRequest writes the confirmed lines', () {
+      final request = ImportStatementRequest([
+        ImportStatementLineRequest(
+          fingerprint: 'f1',
+          type: StatementLineType.expense,
+          date: DateTime(2026, 8, 31),
+          amount: const Money(10050),
+          description: 'Posto',
+          paymentType: PaymentType.debit,
+          categoryId: 3,
+        ),
+        ImportStatementLineRequest(
+          fingerprint: 'f2',
+          type: StatementLineType.income,
+          date: DateTime(2026, 9, 8),
+          amount: const Money(50000),
+        ),
+      ]);
+
+      expect(request.toJson(), {
+        'lines': [
+          {
+            'fingerprint': 'f1',
+            'type': 'EXPENSE',
+            'date': '2026-08-31',
+            'amount': 100.5,
+            'description': 'Posto',
+            'paymentType': 'DEBIT',
+            'categoryId': 3,
+          },
+          {
+            'fingerprint': 'f2',
+            'type': 'INCOME',
+            'date': '2026-09-08',
+            'amount': 500,
+            'description': null,
+            'paymentType': null,
+            'categoryId': null,
+          },
+        ],
+      });
+    });
+
+    test('ImportStatementResponse reads the counts', () {
+      expect(ImportStatementResponse.fromJson({'expensesCreated': 7, 'incomesCreated': 2}),
+          const ImportStatementResponse(expensesCreated: 7, incomesCreated: 2));
+    });
   });
 
   group('YearMonth', () {

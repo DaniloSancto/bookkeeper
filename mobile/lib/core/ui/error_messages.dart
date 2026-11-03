@@ -10,6 +10,12 @@ String describeError(ApiException error) => switch (error.code) {
       ApiErrorCode.expenseNotFound => 'Esse gasto não existe mais.',
       ApiErrorCode.expenseLinkedToLoan =>
         'Valor e data deste gasto vêm de uma parcela de empréstimo e só podem ser alterados pelo empréstimo.',
+      ApiErrorCode.statementPasswordRequired => 'Este PDF é protegido por senha.',
+      ApiErrorCode.statementPasswordInvalid => 'Senha incorreta para este PDF.',
+      ApiErrorCode.statementUnrecognized =>
+        'Não reconhecemos este extrato. Por enquanto lemos extratos de conta do Nubank e do Santander, '
+            'exportados em PDF pelo app ou internet banking (não foto nem digitalização).',
+      ApiErrorCode.statementUnreadable => 'O arquivo não é um PDF válido.',
       _ when error.status >= 500 => 'O servidor encontrou um problema. Tente novamente em instantes.',
       _ => error.detail ?? 'Algo deu errado.',
     };
