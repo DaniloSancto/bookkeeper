@@ -1,0 +1,37 @@
+Olá, Maria! Esta é a fatura do seu cartão SANTANDER
+FICTICIO VISA contendo compras e pagamentos realizados
+até 24/11.
+1 Pagamento Total  R$199,99
+MARIA TESTE EXEMPLO - 1111 XXXX XXXX 2222
+Total a Pagar
+R$ 199,99
+Vencimento
+01/12/2026
+Histórico de Faturas Pagamento Período das compras 
+NOV.  R$ 80,00 R$80,00 25/09/26 a 26/10/26
+ DEZ.  R$ 199,99 Esta Fatura 27/10/26 a 24/11/26
+JAN.  R$ 0,00 Fatura Aberta 25/11/26 a 24/12/26
+1/3
+Detalhamento da Fatura
+MARIA TESTE EXEMPLO - 1111 XXXX XXXX 2222
+Pagamento e Demais Créditos
+Compra Data Descrição Parcela R$ US$
+ 31/10 PAGAMENTO DE FATURA-INTERNET -80,00
+ 02/11 ESTORNO LOJA EXEMPLO -15,00
+Despesas
+Compra Data Descrição Parcela R$ US$
+ 05/11 SEGURO FICTICIO- NOV/26 9,99
+2 08/11 LOJA PARCELADA 02/06 150,00
+ 10/11 ASSINATURA EXTERIOR 55,00 10,00
+ 24/11 ANUIDADE DIFERENCIADA 03/12 0,00
+VALOR TOTAL 214,99 10,00
+Resumo da Fatura
+Descrição R$ US$
+Saldo Anterior 80,00
+(+) Total Despesas/Débitos no Brasil 159,99
+(+) Total Despesas/Débitos no Exterior 55,00
+(-) Total de pagamentos 80,00
+(-) Total de créditos 15,00
+(=) Saldo Desta Fatura 199,99
+Saldo total consolidado de obrigações futuras
+3/3

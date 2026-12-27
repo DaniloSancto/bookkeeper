@@ -142,6 +142,25 @@ class StatementControllerTest {
     }
 
     @Test
+    void importsACardBillAsCreditExpensesAndFlagsThemOnTheNextPreview() {
+        String token = registerAndLogin("statement-card-bill@example.com");
+        // The test font has no U+2212 minus sign; the parser accepts both.
+        byte[] pdf = TestPdfs.withText(Fixtures.text("nubank-card.txt").replace('−', '-'));
+        StatementPreviewResponse preview = preview(token, pdf);
+        assertThat(preview.reconciled()).isTrue();
+        List<StatementLineResponse> regular =
+                preview.lines().stream().filter(l -> l.kind() == LineKind.REGULAR).toList();
+
+        ResponseEntity<ImportStatementResponse> imported = importLines(token,
+                regular.stream().map(l -> confirm(l, null)).toList(), ImportStatementResponse.class);
+
+        assertThat(imported.getBody()).isEqualTo(new ImportStatementResponse(8, 1));
+        assertThat(list(token, "/expenses", ExpenseResponse[].class))
+                .extracting(ExpenseResponse::paymentType).containsOnly(PaymentType.CREDIT);
+        assertThat(preview(token, pdf).lines()).filteredOn(StatementLineResponse::duplicate).hasSize(9);
+    }
+
+    @Test
     void importIsAllOrNothingWhenALineReferencesAnotherUsersCategory() {
         String token = registerAndLogin("statement-rollback@example.com");
         String otherToken = registerAndLogin("statement-rollback-other@example.com");

@@ -29,7 +29,7 @@ public class NubankAccountParser implements StatementParser {
     private static final Pattern ACCOUNT_NUMBER = Pattern.compile("^[\\d.\\-]+$");
     private static final String CPF_MASK = " - •••";
 
-    private static final Map<String, Integer> MONTHS = Map.ofEntries(
+    static final Map<String, Integer> MONTHS = Map.ofEntries(
             Map.entry("JANEIRO", 1), Map.entry("FEVEREIRO", 2), Map.entry("MARÇO", 3), Map.entry("MARCO", 3),
             Map.entry("ABRIL", 4), Map.entry("MAIO", 5), Map.entry("JUNHO", 6), Map.entry("JULHO", 7),
             Map.entry("AGOSTO", 8), Map.entry("SETEMBRO", 9), Map.entry("OUTUBRO", 10), Map.entry("NOVEMBRO", 11),
@@ -47,7 +47,8 @@ public class NubankAccountParser implements StatementParser {
 
     @Override
     public boolean supports(String text) {
-        return text.contains("nubank.com.br") || text.contains("Nu Pagamentos S.A.");
+        return (text.contains("nubank.com.br") || text.contains("Nu Pagamentos S.A."))
+                && !text.contains(NubankCardParser.BILL_SUMMARY);
     }
 
     @Override

@@ -3,6 +3,7 @@ package dev.danilosantos.bookkeeper.statement.service.parser;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.Normalizer;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -27,6 +28,11 @@ public final class StatementText {
     /** {@code "1.239,22"} → {@code 1239.22}. */
     public static BigDecimal amount(String brazilian) {
         return new BigDecimal(brazilian.replace(".", "").replace(',', '.')).setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    /** Bills print only day and month: a month after the closing month belongs to the previous year. */
+    static LocalDate dateUpTo(LocalDate closing, int day, int month) {
+        return LocalDate.of(month > closing.getMonthValue() ? closing.getYear() - 1 : closing.getYear(), month, day);
     }
 
     /** Upper case, no accents, single spaces: how two spellings of the same text are compared. */

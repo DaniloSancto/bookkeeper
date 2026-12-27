@@ -2,8 +2,10 @@ package dev.danilosantos.bookkeeper.statement;
 
 import dev.danilosantos.bookkeeper.statement.service.PdfTextExtractor;
 import dev.danilosantos.bookkeeper.statement.service.parser.NubankAccountParser;
+import dev.danilosantos.bookkeeper.statement.service.parser.NubankCardParser;
 import dev.danilosantos.bookkeeper.statement.service.parser.ParsedStatement;
 import dev.danilosantos.bookkeeper.statement.service.parser.SantanderAccountParser;
+import dev.danilosantos.bookkeeper.statement.service.parser.SantanderCardParser;
 import dev.danilosantos.bookkeeper.statement.service.parser.StatementParser;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -27,7 +29,8 @@ class SampleStatementsTest {
     private static final Path SAMPLES = Path.of("samples", "statements");
 
     private final PdfTextExtractor extractor = new PdfTextExtractor();
-    private final List<StatementParser> parsers = List.of(new NubankAccountParser(), new SantanderAccountParser());
+    private final List<StatementParser> parsers = List.of(new NubankAccountParser(), new NubankCardParser(),
+            new SantanderAccountParser(), new SantanderCardParser());
 
     @TestFactory
     Stream<DynamicTest> everySampleReconcilesWithTheBankTotals() throws IOException {

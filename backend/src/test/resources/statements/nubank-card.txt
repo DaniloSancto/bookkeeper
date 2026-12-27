@@ -1,0 +1,52 @@
+Olá, Maria.
+Esta é a sua fatura de
+dezembro, no valor de
+R$ 1.645,03
+Data de vencimento: 14 DEZ 2026
+Período vigente: 05 NOV a 05 DEZ
+Limite total do cartão de crédito: R$ 5.000,00
+1  de 4
+MARIA TESTE EXEMPLO
+FATURA 14 DEZ 2026 EMISSÃO E ENVIO 05 DEZ 2026
+Nu Pagamentos S.A.
+CNPJ 18.236.120/0001-58
+2 de 4
+RESUMO DA FATURA ATUAL
+Fatura anterior R$ 500,00
+Pagamento recebido −R$ 500,00
+Total de compras de todos os cartões, 05 NOV a 05 DEZ R$ 1.643,00
+IOF de compras internacionais R$ 2,03
+Total a pagar R$ 1.645,03
+Pagamento mínimo para não ficar em atraso R$ 300,00
+PRÓXIMAS FATURAS
+Fechamento da próxima fatura 05 JAN 2027
+3 de 4
+MARIA TESTE EXEMPLO
+FATURA 14 DEZ 2026 EMISSÃO E ENVIO 05 DEZ 2026
+TRANSAÇÕES DE 05 NOV A 05 DEZ
+Maria T Exemplo R$ 1.345,03
+05 NOV •••• 1111 Escola Ficticia - Parcela 3/12 R$ 100,00
+07 NOV •••• 1111 Cafe Imaginario R$ 12,50
+07 NOV •••• 1111 Cafe Imaginario R$ 12,50
+10 NOV •••• 2222 Assinatura* Exemplo
+BRL 50.00 = USD 10.00
+Conversão: BRL 5.00 = USD 1 = R$ 5,00
+R$ 58,00
+10 NOV IOF de "Assinatura* Exemplo" R$ 2,03
+12 NOV •••• 1111 Estorno de "Loja Exemplo" −R$ 40,00
+4 de 4
+MARIA TESTE EXEMPLO
+FATURA 14 DEZ 2026 EMISSÃO E ENVIO 05 DEZ 2026
+TRANSAÇÕES DE 05 NOV A 05 DEZ
+23 NOV •••• 1111 Mercado Exemplo R$ 1.200,00
+Pagamentos e Financiamentos -R$ 200,00
+05 NOV Pagamento em 05 NOV −R$ 500,00
+05 NOV Parcelamento de Compra "Software Imaginario Inc" - Parcela 3/3
+Total a pagar: R$ 270,00 (valor da transação de R$ 250,00 + R$ 5,00 de IOF +
+R$ 15,00 de juros) divididos em 3 parcelas de R$ 90,00.
+R$ 90,00
+18 NOV LOJA DE MATERIAIS LTDA
+Total a pagar: R$ 210,00 (valor da transação de R$ 200,00 + R$ 1,00 de IOF + R$
+9,00 de juros).
+R$ 210,00
+Em cumprimento à regulação do Banco Central, as suas operações de crédito serão comunicadas ao SCR.

@@ -75,7 +75,7 @@ public class StatementService {
                 .filter(candidate -> candidate.supports(text))
                 .findFirst()
                 .orElseThrow(() -> new StatementUnrecognizedException(
-                        "Statement layout not recognized; supported: Nubank and Santander checking accounts"));
+                        "Statement layout not recognized; supported: Nubank and Santander account statements and card bills"));
 
         ParsedStatement statement = parser.parse(text);
         List<String> fingerprints = fingerprints(statement.bank(), statement.lines());
