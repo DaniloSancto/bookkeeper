@@ -139,6 +139,8 @@ void main() {
             'paymentType': 'DEBIT',
             'kind': 'REGULAR',
             'duplicate': false,
+            'merchantKey': 'POSTO FICTICIO',
+            'suggestedCategoryId': 3,
           },
           {
             'fingerprint': 'f2',
@@ -170,6 +172,8 @@ void main() {
         paymentType: PaymentType.debit,
         kind: StatementLineKind.regular,
         duplicate: false,
+        merchantKey: 'POSTO FICTICIO',
+        suggestedCategoryId: 3,
       ));
       expect(preview.lines.last.type, StatementLineType.income);
       expect(preview.lines.last.kind, StatementLineKind.ownTransfer);
@@ -204,6 +208,7 @@ void main() {
           description: 'Posto',
           paymentType: PaymentType.debit,
           categoryId: 3,
+          merchantKey: 'POSTO',
         ),
         ImportStatementLineRequest(
           fingerprint: 'f2',
@@ -223,6 +228,7 @@ void main() {
             'description': 'Posto',
             'paymentType': 'DEBIT',
             'categoryId': 3,
+            'merchantKey': 'POSTO',
           },
           {
             'fingerprint': 'f2',
@@ -232,6 +238,7 @@ void main() {
             'description': null,
             'paymentType': null,
             'categoryId': null,
+            'merchantKey': null,
           },
         ],
       });

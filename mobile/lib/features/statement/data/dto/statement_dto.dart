@@ -63,6 +63,8 @@ class StatementLineResponse extends Equatable {
     this.paymentType,
     required this.kind,
     required this.duplicate,
+    this.merchantKey,
+    this.suggestedCategoryId,
   });
 
   factory StatementLineResponse.fromJson(JsonMap json) => StatementLineResponse(
@@ -75,6 +77,8 @@ class StatementLineResponse extends Equatable {
         paymentType: PaymentType.fromJson(json['paymentType']),
         kind: StatementLineKind.fromJson(json['kind']),
         duplicate: json['duplicate'] as bool,
+        merchantKey: json['merchantKey'] as String?,
+        suggestedCategoryId: (json['suggestedCategoryId'] as num?)?.toInt(),
       );
 
   /// Identifies the line across overlapping statements; sent back on import.
@@ -92,9 +96,18 @@ class StatementLineResponse extends Equatable {
   /// Already imported, and its expense/income still exists.
   final bool duplicate;
 
+  /// Identifies the merchant for future suggestions; sent back on import.
+  final String? merchantKey;
+
+  /// The category the user last gave to this merchant.
+  final int? suggestedCategoryId;
+
   @override
   List<Object?> get props =>
-      [fingerprint, date, type, amount, description, counterparty, paymentType, kind, duplicate];
+      [
+        fingerprint, date, type, amount, description, counterparty, paymentType, kind, duplicate, merchantKey,
+        suggestedCategoryId,
+      ];
 }
 
 /// Mirrors `statement.dto.StatementPreviewResponse`.
@@ -152,6 +165,7 @@ class ImportStatementLineRequest extends Equatable implements RequestDto {
     this.description,
     this.paymentType,
     this.categoryId,
+    this.merchantKey,
   });
 
   final String fingerprint;
@@ -161,6 +175,7 @@ class ImportStatementLineRequest extends Equatable implements RequestDto {
   final String? description;
   final PaymentType? paymentType;
   final int? categoryId;
+  final String? merchantKey;
 
   @override
   JsonMap toJson() => {
@@ -171,10 +186,11 @@ class ImportStatementLineRequest extends Equatable implements RequestDto {
         'description': description,
         'paymentType': paymentType?.wire,
         'categoryId': categoryId,
+        'merchantKey': merchantKey,
       };
 
   @override
-  List<Object?> get props => [fingerprint, type, date, amount, description, paymentType, categoryId];
+  List<Object?> get props => [fingerprint, type, date, amount, description, paymentType, categoryId, merchantKey];
 }
 
 /// Mirrors `statement.dto.ImportStatementRequest`.

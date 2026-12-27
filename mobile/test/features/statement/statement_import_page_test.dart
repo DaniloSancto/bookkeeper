@@ -158,6 +158,31 @@ void main() {
     expect(find.text('Pagamento de fatura'), findsOneWidget);
   });
 
+  testWidgets('shows categories suggested from the history', (tester) async {
+    when(() => statements.preview(pdf)).thenAnswer((_) async => StatementPreviewResponse(
+          bank: Bank.nubank,
+          reconciled: true,
+          parsedIn: Money.zero,
+          parsedOut: const Money(3000),
+          lines: [
+            StatementLineResponse(
+              fingerprint: 'f',
+              date: DateTime(2026, 9, 6),
+              type: StatementLineType.expense,
+              amount: const Money(3000),
+              description: 'MERCADO EXEMPLO',
+              kind: StatementLineKind.regular,
+              duplicate: false,
+              suggestedCategoryId: 1,
+            ),
+          ],
+        ));
+    await open(tester);
+
+    expect(find.text('Mercado'), findsOneWidget);
+    expect(find.text('1 categoria sugerida pelo seu histórico. Confira antes de importar.'), findsOneWidget);
+  });
+
   testWidgets('tapping a line toggles it and the button follows', (tester) async {
     await open(tester);
 

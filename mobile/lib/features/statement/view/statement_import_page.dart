@@ -226,6 +226,14 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 4),
           Text('Marque o que deve virar gasto ou receita. Transferências entre suas contas, investimentos e '
               'pagamentos de fatura vêm desmarcados para não contar o mesmo dinheiro duas vezes.', style: muted),
+          if (state.suggestedCount > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${state.suggestedCount == 1 ? '1 categoria sugerida' : '${state.suggestedCount} categorias sugeridas'} '
+              'pelo seu histórico. Confira antes de importar.',
+              style: muted,
+            ),
+          ],
           if (!preview.reconciled) ...[
             const SizedBox(height: 12),
             _ReconciliationWarning(preview: preview),
@@ -346,7 +354,7 @@ class _LineTile extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _Pill(
-                icon: Icons.edit_outlined,
+                icon: line.isSuggestion && category != null ? Icons.auto_awesome_outlined : Icons.edit_outlined,
                 label: category?.name ?? (income ? 'Receita' : statement.paymentType?.label ?? 'Gasto'),
                 onTap: () => _adjust(context),
               ),

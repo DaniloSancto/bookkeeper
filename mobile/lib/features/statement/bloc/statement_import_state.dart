@@ -10,6 +10,7 @@ class ReviewLine extends Equatable {
   factory ReviewLine.from(StatementLineResponse line) => ReviewLine(
         line: line,
         selected: line.kind == StatementLineKind.regular && !line.duplicate,
+        categoryId: line.suggestedCategoryId,
         description: line.description ?? '',
       );
 
@@ -17,6 +18,9 @@ class ReviewLine extends Equatable {
   final bool selected;
   final int? categoryId;
   final String description;
+
+  /// The category still is the one suggested from the user's history.
+  bool get isSuggestion => categoryId != null && categoryId == line.suggestedCategoryId;
 
   ImportStatementLineRequest toRequest() => ImportStatementLineRequest(
         fingerprint: line.fingerprint,
@@ -26,6 +30,7 @@ class ReviewLine extends Equatable {
         description: description.trim().isEmpty ? null : description.trim(),
         paymentType: line.paymentType,
         categoryId: categoryId,
+        merchantKey: line.merchantKey,
       );
 
   ReviewLine copyWith({bool? selected, int? Function()? categoryId, String? description}) => ReviewLine(
@@ -71,6 +76,8 @@ class StatementImportState extends Equatable {
   Iterable<ReviewLine> get selected => lines.where((l) => l.selected);
 
   int get selectedCount => selected.length;
+
+  int get suggestedCount => selected.where((l) => l.isSuggestion).length;
 
   Money get selectedExpenses => _total(StatementLineType.expense);
 

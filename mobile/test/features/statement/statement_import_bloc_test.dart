@@ -100,6 +100,26 @@ void main() {
     ],
   );
 
+  test('a suggested category starts filled in, until the user changes it', () {
+    final line = ReviewLine.from(StatementLineResponse(
+      fingerprint: 'f',
+      date: DateTime(2026, 9, 6),
+      type: StatementLineType.expense,
+      amount: const Money(3000),
+      kind: StatementLineKind.regular,
+      duplicate: false,
+      merchantKey: 'MERCADO EXEMPLO',
+      suggestedCategoryId: 1,
+    ));
+
+    expect(line.categoryId, 1);
+    expect(line.isSuggestion, isTrue);
+    expect(line.toRequest().categoryId, 1);
+    expect(line.toRequest().merchantKey, 'MERCADO EXEMPLO');
+    expect(line.copyWith(categoryId: () => 2).isSuggestion, isFalse);
+    expect(line.copyWith(categoryId: () => null).isSuggestion, isFalse);
+  });
+
   test('totals only the selected lines, per direction', () {
     expect(ready.selectedCount, 2);
     expect(ready.selectedExpenses, const Money(3000));
