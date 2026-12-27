@@ -10,10 +10,8 @@ is ever needed, it must be discussed explicitly before building it.
    unconfirmed against a real PDF: Santander purchases abroad and refunds, Nubank
    refunds and unpaid balances (rotativo), and the Santander account statement's
    `CARD_BILL` regex (a guess; no sample has shown that line yet).
-2. **Automatic category on import.** Suggest each preview line's category from
-   the user's history (same normalized merchant/counterparty → the category
-   they last gave it). Suggestion only — pre-filled in the review, still
-   editable; never applied without the review screen.
+2. **Automatic category on import.** Done — see "Category suggestions" under
+   "Statements: PDF import".
 3. **Incomes screen (mobile).** List/create/edit/delete incomes by month, like
    the expenses screen. The backend `income` feature is complete; imported
    incomes currently only show up as a dashboard total. Loan incomes
@@ -181,6 +179,12 @@ creates only the confirmed lines as expenses/incomes, in one transaction.
   each imported line (bank, date, type, amount, normalized text, occurrence among
   identical lines that day). A line counts as a duplicate only while its
   expense/income is still active.
+- Category suggestions: the preview fills `suggestedCategoryId` with the category the
+  user last gave (highest record id) to the same merchant, expenses and incomes apart,
+  from all their categorized records, typed by hand or imported. `CategorySuggester.merchantKey` normalizes
+  the description (no accents, punctuation, installment, month or codes); the client echoes
+  `merchantKey` on import and `statement_imported_lines.merchant_key` keeps it, so a
+  renamed expense still teaches. Suggestion only: always editable in the review.
 - Real statements for testing go in `backend/samples/statements/` (git-ignored —
   personal data). `SampleStatementsTest` requires every PDF there to reconcile,
   and is skipped when the folder is absent. Committed fixtures
