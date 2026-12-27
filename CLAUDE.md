@@ -4,19 +4,12 @@ Personal financial bookkeeping app. Each user manages only their own data —
 there is no admin role and no cross-user access. If an admin/reporting panel
 is ever needed, it must be discussed explicitly before building it.
 
-## Roadmap (requested, not started)
+## Roadmap (requested)
 
-The user wants all four; order not decided yet — ask which comes first.
-
-1. **Credit card bill (fatura) import.** Extend the `statement` feature to
-   Nubank and Santander credit-card bill PDFs: each purchase becomes an expense
-   with `paymentType = CREDIT`. This is what makes the account statement's
-   `CARD_BILL` line safe to skip — today card purchases never reach the app.
-   Watch installments ("3/10") and refunds. Needs one real bill per bank in
-   `backend/samples/statements/` before writing parsers (same flow as the
-   account statements: read the layout, fictitious fixtures, reconcile with the
-   bill's printed total). The Santander `CARD_BILL` regex in
-   `SantanderAccountParser` was a guess — confirm it against a real statement.
+1. **Credit card bill (fatura) import.** Done — see "Statements: PDF import". Still
+   unconfirmed against a real PDF: Santander purchases abroad and refunds, Nubank
+   refunds and unpaid balances (rotativo), and the Santander account statement's
+   `CARD_BILL` regex (a guess; no sample has shown that line yet).
 2. **Automatic category on import.** Suggest each preview line's category from
    the user's history (same normalized merchant/counterparty → the category
    they last gave it). Suggestion only — pre-filled in the review, still
@@ -164,12 +157,20 @@ Two steps, so nothing is saved from a PDF without the user confirming it:
 **in memory** — never stored — and returns the lines; `POST /statements/import`
 creates only the confirmed lines as expenses/incomes, in one transaction.
 
-- One `StatementParser` per bank layout (`NubankAccountParser`,
-  `SantanderAccountParser`); the bank is detected from the text. Parsers read
+- One `StatementParser` per bank layout, for account statements (`NubankAccountParser`,
+  `SantanderAccountParser`) and credit card bills (`NubankCardParser`,
+  `SantanderCardParser`); the layout is detected from the text. Parsers read
   PDFBox's text in **content-stream order** (the default, not sorted by
   position): sorting by position interleaves the statement's table columns.
 - Amounts and dates are recorded as the bank printed them. Santander debit-card
   lines use the purchase date (`12/09 SLAINTE...`), not the posting date.
+- Card bills: each charge is an expense with `paymentType = CREDIT`, dated and valued as
+  printed — an installment ("Parcela 3/12") counts only its own month's amount, and its
+  number is in the fingerprint text so the next one isn't a duplicate. Refunds become
+  incomes; the previous bill's payment is `CARD_BILL`; zeroed lines are dropped.
+  `statementOut`/`statementIn` are the bill's new charges and payments + refunds, never
+  an unpaid previous balance. Nubank prints refunds only netted, so its parser adds the
+  refunds it read to both sides.
 - Each line has a `kind`: `REGULAR`, `OWN_TRANSFER` (counterparty = account
   holder), `INVESTMENT` (RDB, aplicação/resgate) or `CARD_BILL`. Only `REGULAR`
   lines are real spending/income — the others would double count — so the app
@@ -226,7 +227,7 @@ lib/features/<f>/view/              widgets
   dialog and retried with `cascade=true`.
 - File uploads go through `ApiClient.upload` (multipart, `UploadFile`). On the
   401 refresh-and-retry the `FormData` is cloned — a multipart body is a one-shot
-  stream. Statement import: "Importar extrato" on the Gastos app bar →
+  stream. Statement import: "Importar extrato ou fatura" on the Gastos app bar →
   `file_picker` (`FilePicker.pickFile`, v13 static API) → `StatementImportPage`
   (Bloc) → pops an `ImportStatementResponse`.
 - **Debug log panel** (`core/debug/`, debug builds only): shaking the device opens
