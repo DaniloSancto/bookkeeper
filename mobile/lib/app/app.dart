@@ -20,6 +20,7 @@ class BookkeeperApp extends StatelessWidget {
     required this.incomes,
     required this.categories,
     required this.statements,
+    this.navigatorKey,
   });
 
   final AuthRepository auth;
@@ -27,6 +28,7 @@ class BookkeeperApp extends StatelessWidget {
   final IncomeRepository incomes;
   final CategoryRepository categories;
   final StatementRepository statements;
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +43,7 @@ class BookkeeperApp extends StatelessWidget {
       child: BlocProvider(
         create: (_) => AuthCubit(auth)..start(),
         child: MaterialApp(
+          navigatorKey: navigatorKey,
           title: 'Bookkeeper',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,

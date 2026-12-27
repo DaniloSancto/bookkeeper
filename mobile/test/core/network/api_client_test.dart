@@ -80,6 +80,50 @@ void main() {
     expect(adapter.requests.map((r) => r.path), ['/users/me', '/auth/refresh', '/users/me']);
   });
 
+  group('reports each call once, after any refresh and retry', () {
+    late List<ApiCall> calls;
+
+    setUp(() {
+      calls = [];
+      client = ApiClient(baseUrl: 'http://api.test', tokens: tokens, adapter: adapter, onCall: calls.add);
+    });
+
+    test('success', () async {
+      adapter.handler = (_) => json({}, 201);
+      await client.post('/things', const Echo('secret'), decode: (j) => j);
+
+      expect((calls.single.method, calls.single.path, calls.single.status), ('POST', '/things', 201));
+      expect(calls.single.error, isNull);
+    });
+
+    test('a 401 recovered by the refresh is a success', () async {
+      adapter.handler = (options) => options.path.endsWith('/auth/refresh')
+          ? json({'accessToken': 'access-2', 'refreshToken': 'refresh-2'}, 200)
+          : json({}, options.headers['Authorization'] == 'Bearer access-2' ? 200 : 401);
+      await client.get('/things', decode: (j) => j);
+
+      expect(calls.single.status, 200);
+    });
+
+    test('failure', () async {
+      adapter.handler = (_) => json({'status': 404, 'code': 'EXPENSE_NOT_FOUND'}, 404);
+      await expectLater(client.get('/things', decode: (j) => j), throwsA(isA<ApiException>()));
+
+      expect(calls.single.status, 404);
+      expect(calls.single.error!.code, ApiErrorCode.expenseNotFound);
+    });
+
+    test('no answer keeps the underlying cause', () async {
+      adapter.handler = (options) =>
+          throw DioException.connectionError(requestOptions: options, reason: 'Connection refused');
+      await expectLater(client.get('/things', decode: (j) => j), throwsA(isA<ApiException>()));
+
+      expect(calls.single.status, isNull);
+      expect(calls.single.error!.code, ApiErrorCode.network);
+      expect(calls.single.cause, contains('Connection refused'));
+    });
+  });
+
   test('uploads a file as multipart with its text fields, dropping null ones', () async {
     adapter.handler = (_) => json({'value': 'read'}, 200);
 

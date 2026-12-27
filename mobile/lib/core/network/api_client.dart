@@ -6,13 +6,37 @@ import '../contract/contract.dart';
 import 'api_exception.dart';
 import 'token_storage.dart';
 
+/// The outcome of one [ApiClient] call, for observers. Deliberately without bodies,
+/// query or headers: those carry credentials and financial data.
+class ApiCall {
+  const ApiCall({
+    required this.method,
+    required this.path,
+    required this.baseUrl,
+    required this.duration,
+    this.status,
+    this.error,
+    this.cause,
+  });
+
+  final String method;
+  final String path;
+  final String baseUrl;
+  final Duration duration;
+
+  /// Null when no HTTP answer arrived; [cause] then says why.
+  final int? status;
+  final ApiException? error;
+  final String? cause;
+}
+
 /// The only door to the backend. Speaks the contract in both directions:
 /// sends [RequestDto]s, returns values built by a [Decoder], and turns every
 /// failure into an [ApiException]. Authentication is transparent: the access
 /// token is attached to each call and, on a 401, the refresh token is rotated
 /// once and the call retried.
 class ApiClient {
-  ApiClient({required String baseUrl, required this._tokens, HttpClientAdapter? adapter})
+  ApiClient({required String baseUrl, required this._tokens, HttpClientAdapter? adapter, this._onCall})
       : _dio = Dio(_options(baseUrl)),
         _refreshDio = Dio(_options(baseUrl)) {
     if (adapter != null) {
@@ -36,6 +60,7 @@ class ApiClient {
   final TokenStorage _tokens;
   final Dio _dio;
   final Dio _refreshDio;
+  final void Function(ApiCall call)? _onCall;
   final _sessionExpired = StreamController<void>.broadcast();
 
   /// Fires when the refresh token is no longer accepted: the user must log in again.
@@ -76,6 +101,10 @@ class ApiClient {
 
   Future<Object?> _send(String path, String method,
       {Map<String, Object?>? query, RequestDto? body, Object? data, bool authenticated = true}) async {
+    final watch = Stopwatch()..start();
+    void report({int? status, ApiException? error, String? cause}) => _onCall?.call(ApiCall(
+        method: method, path: path, baseUrl: _dio.options.baseUrl, duration: watch.elapsed,
+        status: status, error: error, cause: cause));
     try {
       final response = await _dio.request<Object?>(
         path,
@@ -86,9 +115,13 @@ class ApiClient {
         },
         options: Options(method: method, extra: {_authenticatedKey: authenticated}),
       );
+      report(status: response.statusCode);
       return response.data;
     } on DioException catch (e) {
-      throw _toApiException(e);
+      final error = _toApiException(e);
+      final status = e.response?.statusCode;
+      report(status: status, error: error, cause: status == null ? '${e.type.name}: ${e.message ?? e.error}' : null);
+      throw error;
     }
   }
 

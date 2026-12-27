@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 import 'app/app.dart';
 import 'app/app_config.dart';
+import 'core/debug/debug_log_launcher.dart';
+import 'core/debug/debug_logging.dart';
 import 'core/network/api_client.dart';
 import 'core/network/token_storage.dart';
 import 'features/auth/data/auth_repository.dart';
@@ -17,14 +20,22 @@ Future<void> main() async {
   Intl.defaultLocale = 'pt_BR';
   await initializeDateFormatting('pt_BR');
 
-  final tokens = SecureTokenStorage();
-  final client = ApiClient(baseUrl: AppConfig.apiBaseUrl, tokens: tokens);
+  // Debug builds only: kDebugMode is a constant, so release drops all of it.
+  final log = kDebugMode ? await DebugLogging.install() : null;
 
-  runApp(BookkeeperApp(
+  final tokens = SecureTokenStorage();
+  final client = ApiClient(baseUrl: AppConfig.apiBaseUrl, tokens: tokens, onCall: log?.recordCall);
+  final navigatorKey = GlobalKey<NavigatorState>();
+
+  final app = BookkeeperApp(
+    navigatorKey: navigatorKey,
     auth: ApiAuthRepository(client, tokens),
     expenses: ApiExpenseRepository(client),
     incomes: ApiIncomeRepository(client),
     categories: ApiCategoryRepository(client),
     statements: ApiStatementRepository(client),
-  ));
+  );
+  runApp(log == null
+      ? app
+      : DebugLogLauncher(log: log, shakes: DebugLogging.shakes(), navigatorKey: navigatorKey, child: app));
 }
