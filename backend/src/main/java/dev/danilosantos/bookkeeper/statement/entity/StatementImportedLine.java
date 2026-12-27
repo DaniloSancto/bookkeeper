@@ -30,6 +30,9 @@ public class StatementImportedLine {
     @Column(name = "income_id")
     private Long incomeId;
 
+    @Column(name = "merchant_key")
+    private String merchantKey;
+
     @Column(name = "imported_at", nullable = false)
     private Instant importedAt;
 
@@ -67,6 +70,14 @@ public class StatementImportedLine {
 
     public void setIncomeId(Long incomeId) {
         this.incomeId = incomeId;
+    }
+
+    public String getMerchantKey() {
+        return merchantKey;
+    }
+
+    public void setMerchantKey(String merchantKey) {
+        this.merchantKey = merchantKey;
     }
 
     public Instant getImportedAt() {

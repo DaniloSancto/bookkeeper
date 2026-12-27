@@ -1,10 +1,13 @@
 package dev.danilosantos.bookkeeper.statement;
 
+import dev.danilosantos.bookkeeper.category.entity.Category;
+import dev.danilosantos.bookkeeper.category.repository.CategoryRepository;
 import dev.danilosantos.bookkeeper.expense.entity.Expense;
 import dev.danilosantos.bookkeeper.expense.repository.ExpenseRepository;
 import dev.danilosantos.bookkeeper.income.entity.Income;
 import dev.danilosantos.bookkeeper.income.repository.IncomeRepository;
 import dev.danilosantos.bookkeeper.statement.entity.StatementImportedLine;
+import dev.danilosantos.bookkeeper.statement.repository.CategorizedRecord;
 import dev.danilosantos.bookkeeper.statement.repository.StatementImportedLineRepository;
 import dev.danilosantos.bookkeeper.user.entity.User;
 import dev.danilosantos.bookkeeper.user.repository.UserRepository;
@@ -31,6 +34,9 @@ class StatementImportedLineRepositoryTest {
 
     @Autowired
     private IncomeRepository incomeRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -92,5 +98,49 @@ class StatementImportedLineRepositoryTest {
 
         assertThat(repository.findImportedFingerprints(owner.getId(), List.of("reimported")))
                 .containsExactly("reimported");
+    }
+
+    private Expense categorized(User owner, Long categoryId, String description, boolean active) {
+        Expense expense = persistExpense(owner, active);
+        expense.setCategoryId(categoryId);
+        expense.setDescription(description);
+        return expenseRepository.save(expense);
+    }
+
+    private Long persistCategory(User owner, String name) {
+        Category category = new Category();
+        category.setUserId(owner.getId());
+        category.setName(name);
+        return categoryRepository.save(category).getId();
+    }
+
+    @Test
+    void categorizedHistoryIsTheCallersActiveRecordsOldestFirstWithTheirMerchantKey() {
+        User owner = persistUser("statement-repo-history@example.com");
+        User other = persistUser("statement-repo-history-other@example.com");
+        Long food = persistCategory(owner, "Comida");
+        Expense manual = categorized(owner, food, "Padaria", true);
+        Expense imported = categorized(owner, food, "Cafezinho", true);
+        StatementImportedLine line = new StatementImportedLine();
+        line.setUserId(owner.getId());
+        line.setFingerprint("history");
+        line.setExpenseId(imported.getId());
+        line.setMerchantKey("CAFE IMAGINARIO");
+        line.setImportedAt(Instant.now());
+        repository.save(line);
+        categorized(owner, food, "Apagado", false);
+        categorized(owner, null, "Sem categoria", true);
+        categorized(other, persistCategory(other, "Alheia"), "Alheio", true);
+        Income income = persistIncome(owner);
+        income.setCategoryId(food);
+        income.setSource("Reembolso");
+        incomeRepository.save(income);
+
+        assertThat(manual.getId()).isLessThan(imported.getId());
+        assertThat(repository.findCategorizedExpenses(owner.getId())).containsExactly(
+                new CategorizedRecord("Padaria", null, food),
+                new CategorizedRecord("Cafezinho", "CAFE IMAGINARIO", food));
+        assertThat(repository.findCategorizedIncomes(owner.getId()))
+                .containsExactly(new CategorizedRecord("Reembolso", null, food));
     }
 }

@@ -82,13 +82,20 @@ public class StatementService {
         Set<String> imported = fingerprints.isEmpty() ? Set.of()
                 : new HashSet<>(importedLineRepository.findImportedFingerprints(userId, fingerprints));
 
+        CategorySuggester expenseCategories =
+                new CategorySuggester(importedLineRepository.findCategorizedExpenses(userId));
+        CategorySuggester incomeCategories =
+                new CategorySuggester(importedLineRepository.findCategorizedIncomes(userId));
+
         List<StatementLineResponse> lines = new ArrayList<>();
         for (int i = 0; i < statement.lines().size(); i++) {
             ParsedLine line = statement.lines().get(i);
             String fingerprint = fingerprints.get(i);
+            CategorySuggester categories = line.type() == LineType.EXPENSE ? expenseCategories : incomeCategories;
             lines.add(new StatementLineResponse(fingerprint, line.date(), line.type(), line.amount(),
                     line.description(), line.counterparty(), line.paymentType(), line.kind(),
-                    imported.contains(fingerprint)));
+                    imported.contains(fingerprint), CategorySuggester.merchantKey(line.description()),
+                    categories.suggest(line.description(), line.counterparty())));
         }
         return new StatementPreviewResponse(statement.bank(), statement.periodStart(), statement.periodEnd(),
                 statement.reconciled(), statement.statementIn(), statement.statementOut(), statement.parsedIn(),
@@ -110,6 +117,7 @@ public class StatementService {
             StatementImportedLine record = new StatementImportedLine();
             record.setUserId(userId);
             record.setFingerprint(line.fingerprint());
+            record.setMerchantKey(CategorySuggester.merchantKey(line.merchantKey()));
             record.setImportedAt(Instant.now());
             if (line.type() == LineType.EXPENSE) {
                 record.setExpenseId(expenseService.create(email, new CreateExpenseRequest(line.amount(),

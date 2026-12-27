@@ -89,7 +89,7 @@ class StatementControllerTest {
 
     private static ImportStatementLineRequest confirm(StatementLineResponse line, Long categoryId) {
         return new ImportStatementLineRequest(line.fingerprint(), line.type(), line.date(), line.amount(),
-                line.description(), line.paymentType(), categoryId);
+                line.description(), line.paymentType(), categoryId, line.merchantKey());
     }
 
     private CategoryResponse createCategory(String token, String name) {
@@ -158,6 +158,24 @@ class StatementControllerTest {
         assertThat(list(token, "/expenses", ExpenseResponse[].class))
                 .extracting(ExpenseResponse::paymentType).containsOnly(PaymentType.CREDIT);
         assertThat(preview(token, pdf).lines()).filteredOn(StatementLineResponse::duplicate).hasSize(9);
+    }
+
+    @Test
+    void theNextPreviewSuggestsTheCategoryGivenToTheSameMerchantEvenIfRenamed() {
+        String token = registerAndLogin("statement-suggestion@example.com");
+        String otherToken = registerAndLogin("statement-suggestion-other@example.com");
+        Long cafe = createCategory(token, "Café").id();
+        byte[] pdf = TestPdfs.withText(Fixtures.text("nubank-card.txt").replace('−', '-'));
+        StatementLineResponse coffee = preview(token, pdf).lines().get(1);
+        assertThat(coffee.suggestedCategoryId()).isNull();
+        importLines(token, List.of(new ImportStatementLineRequest(coffee.fingerprint(), coffee.type(), coffee.date(),
+                coffee.amount(), "Cafezinho", coffee.paymentType(), cafe, coffee.merchantKey())), String.class);
+
+        assertThat(preview(token, pdf).lines()).filteredOn(l -> l.suggestedCategoryId() != null)
+                .extracting(StatementLineResponse::description, StatementLineResponse::suggestedCategoryId)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Cafe Imaginario", cafe),
+                        org.assertj.core.groups.Tuple.tuple("Cafe Imaginario", cafe));
+        assertThat(preview(otherToken, pdf).lines()).allMatch(l -> l.suggestedCategoryId() == null);
     }
 
     @Test

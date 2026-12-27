@@ -15,6 +15,7 @@ import dev.danilosantos.bookkeeper.statement.dto.StatementPreviewResponse;
 import dev.danilosantos.bookkeeper.statement.entity.StatementImportedLine;
 import dev.danilosantos.bookkeeper.statement.exception.InvalidStatementImportException;
 import dev.danilosantos.bookkeeper.statement.exception.StatementUnrecognizedException;
+import dev.danilosantos.bookkeeper.statement.repository.CategorizedRecord;
 import dev.danilosantos.bookkeeper.statement.repository.StatementImportedLineRepository;
 import dev.danilosantos.bookkeeper.statement.service.PdfTextExtractor;
 import dev.danilosantos.bookkeeper.statement.service.StatementService;
@@ -161,6 +162,24 @@ class StatementServiceTest {
     }
 
     @Test
+    void previewSuggestsCategoriesFromTheUsersOwnHistoryOfTheSameDirection() {
+        givenActiveUser();
+        ParsedLine income = new ParsedLine(DAY, LineType.INCOME, new BigDecimal("15.00"), "YARD", null, null,
+                LineKind.REGULAR, "YARD");
+        givenStatement(line("YARD", "40.00"), line("POSTO MAXX", "10.00"), income);
+        when(importedLineRepository.findCategorizedExpenses(USER_ID))
+                .thenReturn(List.of(new CategorizedRecord("Yard", null, 3L)));
+        when(importedLineRepository.findCategorizedIncomes(USER_ID))
+                .thenReturn(List.of(new CategorizedRecord("Yard", null, 8L)));
+
+        List<StatementLineResponse> lines = service().preview(EMAIL, PDF, "secret").lines();
+
+        assertThat(lines).extracting(StatementLineResponse::suggestedCategoryId).containsExactly(3L, null, 8L);
+        assertThat(lines).extracting(StatementLineResponse::merchantKey)
+                .containsExactly("YARD", "POSTO MAXX", "YARD");
+    }
+
+    @Test
     void previewRejectsAPdfWithoutText() {
         givenActiveUser();
         when(extractor.extract(PDF, null)).thenReturn("  \n ");
@@ -199,9 +218,9 @@ class StatementServiceTest {
 
         ImportStatementResponse response = service().importLines(EMAIL, new ImportStatementRequest(List.of(
                 new ImportStatementLineRequest(expenseFingerprint, LineType.EXPENSE, DAY, new BigDecimal("40.00"),
-                        "Yard", PaymentType.DEBIT, 3L),
+                        "Yard", PaymentType.DEBIT, 3L, "YARD"),
                 new ImportStatementLineRequest(incomeFingerprint, LineType.INCOME, DAY, new BigDecimal("15.00"),
-                        "PIX RECEBIDO - Ana", PaymentType.PIX, 4L))));
+                        "PIX RECEBIDO - Ana", PaymentType.PIX, 4L, null))));
 
         assertThat(response).isEqualTo(new ImportStatementResponse(1, 1));
         verify(expenseService).create(EMAIL, new CreateExpenseRequest(new BigDecimal("40.00"), PaymentType.DEBIT,
@@ -213,10 +232,11 @@ class StatementServiceTest {
         verify(importedLineRepository, times(2)).save(saved.capture());
         List<StatementImportedLine> records = new ArrayList<>(saved.getAllValues());
         assertThat(records).extracting(StatementImportedLine::getUserId, StatementImportedLine::getFingerprint,
-                        StatementImportedLine::getExpenseId, StatementImportedLine::getIncomeId)
+                        StatementImportedLine::getExpenseId, StatementImportedLine::getIncomeId,
+                        StatementImportedLine::getMerchantKey)
                 .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(USER_ID, expenseFingerprint, 31L, null),
-                        org.assertj.core.groups.Tuple.tuple(USER_ID, incomeFingerprint, null, 41L));
+                        org.assertj.core.groups.Tuple.tuple(USER_ID, expenseFingerprint, 31L, null, "YARD"),
+                        org.assertj.core.groups.Tuple.tuple(USER_ID, incomeFingerprint, null, 41L, null));
         assertThat(records).allSatisfy(r -> assertThat(r.getImportedAt()).isNotNull());
     }
 
@@ -231,13 +251,13 @@ class StatementServiceTest {
     @Test
     void importRejectsIncompleteLinesBeforeCreatingAnything() {
         ImportStatementLineRequest valid = new ImportStatementLineRequest("a".repeat(64), LineType.EXPENSE, DAY,
-                new BigDecimal("1.00"), null, null, null);
+                new BigDecimal("1.00"), null, null, null, null);
         List<ImportStatementLineRequest> invalid = List.of(
-                new ImportStatementLineRequest(null, LineType.EXPENSE, DAY, BigDecimal.ONE, null, null, null),
-                new ImportStatementLineRequest("a".repeat(64), null, DAY, BigDecimal.ONE, null, null, null),
-                new ImportStatementLineRequest("a".repeat(64), LineType.EXPENSE, null, BigDecimal.ONE, null, null, null),
-                new ImportStatementLineRequest("a".repeat(64), LineType.EXPENSE, DAY, null, null, null, null),
-                new ImportStatementLineRequest("a".repeat(64), LineType.EXPENSE, DAY, BigDecimal.ZERO, null, null, null));
+                new ImportStatementLineRequest(null, LineType.EXPENSE, DAY, BigDecimal.ONE, null, null, null, null),
+                new ImportStatementLineRequest("a".repeat(64), null, DAY, BigDecimal.ONE, null, null, null, null),
+                new ImportStatementLineRequest("a".repeat(64), LineType.EXPENSE, null, BigDecimal.ONE, null, null, null, null),
+                new ImportStatementLineRequest("a".repeat(64), LineType.EXPENSE, DAY, null, null, null, null, null),
+                new ImportStatementLineRequest("a".repeat(64), LineType.EXPENSE, DAY, BigDecimal.ZERO, null, null, null, null));
 
         for (ImportStatementLineRequest line : invalid) {
             assertThatThrownBy(() -> service().importLines(EMAIL, new ImportStatementRequest(List.of(valid, line))))
