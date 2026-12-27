@@ -128,6 +128,36 @@ void main() {
     expect(popped.value, const ImportStatementResponse(expensesCreated: 1, incomesCreated: 0));
   });
 
+  testWidgets('a card bill leaves the payment of the previous bill unselected', (tester) async {
+    StatementLineResponse line(String id, StatementLineType type, StatementLineKind kind, PaymentType? payment) =>
+        StatementLineResponse(
+          fingerprint: id,
+          date: DateTime(2026, 11, 5),
+          type: type,
+          amount: const Money(10000),
+          description: id,
+          paymentType: payment,
+          kind: kind,
+          duplicate: false,
+        );
+    when(() => statements.preview(pdf)).thenAnswer((_) async => StatementPreviewResponse(
+          bank: Bank.nubank,
+          reconciled: true,
+          parsedIn: const Money(10000),
+          parsedOut: const Money(10000),
+          lines: [
+            line('Escola - Parcela 3/12', StatementLineType.expense, StatementLineKind.regular, PaymentType.credit),
+            line('Pagamento em 05 NOV', StatementLineType.income, StatementLineKind.cardBill, null),
+          ],
+        ));
+    await open(tester);
+
+    expect(find.text('Revisar importação'), findsOneWidget);
+    expect(checked(tester, 'Escola - Parcela 3/12'), isTrue);
+    expect(checked(tester, 'Pagamento em 05 NOV'), isFalse);
+    expect(find.text('Pagamento de fatura'), findsOneWidget);
+  });
+
   testWidgets('tapping a line toggles it and the button follows', (tester) async {
     await open(tester);
 
@@ -166,11 +196,11 @@ void main() {
 
   test('summarizes what was imported', () {
     expect(importSummary(const ImportStatementResponse(expensesCreated: 7, incomesCreated: 2)),
-        'Extrato importado: 7 gastos e 2 receitas');
+        'Importado: 7 gastos e 2 receitas');
     expect(importSummary(const ImportStatementResponse(expensesCreated: 1, incomesCreated: 0)),
-        'Extrato importado: 1 gasto');
+        'Importado: 1 gasto');
     expect(importSummary(const ImportStatementResponse(expensesCreated: 0, incomesCreated: 1)),
-        'Extrato importado: 1 receita');
+        'Importado: 1 receita');
   });
 
   testWidgets('explains an unrecognized statement', (tester) async {
@@ -178,7 +208,7 @@ void main() {
         .thenThrow(const ApiException(status: 422, code: ApiErrorCode.statementUnrecognized));
     await open(tester);
 
-    expect(find.textContaining('Não reconhecemos este extrato'), findsOneWidget);
+    expect(find.textContaining('extratos de conta e faturas de cartão'), findsOneWidget);
     expect(find.text('Escolher outro arquivo'), findsOneWidget);
   });
 }

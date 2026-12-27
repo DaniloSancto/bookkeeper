@@ -10,17 +10,17 @@ import '../../category/data/dto/category_dto.dart';
 import '../bloc/statement_import_bloc.dart';
 import '../data/dto/statement_dto.dart';
 
-/// Confirmation shown after an import, e.g. "Extrato importado: 7 gastos e 2 receitas".
+/// Confirmation shown after an import, e.g. "Importado: 7 gastos e 2 receitas".
 String importSummary(ImportStatementResponse result) {
   String count(int n, String singular, String plural) => '$n ${n == 1 ? singular : plural}';
   final parts = [
     if (result.expensesCreated > 0) count(result.expensesCreated, 'gasto', 'gastos'),
     if (result.incomesCreated > 0) count(result.incomesCreated, 'receita', 'receitas'),
   ];
-  return 'Extrato importado: ${parts.join(' e ')}';
+  return 'Importado: ${parts.join(' e ')}';
 }
 
-/// Review of a bank statement PDF: the user confirms which lines become
+/// Review of a bank statement or card bill PDF: the user confirms which lines become
 /// expenses/incomes. Pops with the [ImportStatementResponse] once imported.
 class StatementImportPage extends StatelessWidget {
   const StatementImportPage({super.key});
@@ -47,13 +47,13 @@ class StatementImportPage extends StatelessWidget {
         }
       },
       builder: (context, state) => Scaffold(
-        appBar: AppBar(title: const Text('Revisar extrato')),
+        appBar: AppBar(title: const Text('Revisar importação')),
         body: switch (state.status) {
           StatementImportStatus.initial || StatementImportStatus.loading => const _Reading(),
           StatementImportStatus.needsPassword => _PasswordForm(wrongPassword: state.wrongPassword),
           StatementImportStatus.failure => EmptyView(
               icon: Icons.description_outlined,
-              title: 'Não foi possível ler o extrato',
+              title: 'Não foi possível ler o arquivo',
               body: state.error == null ? 'Algo deu errado.' : describeError(state.error!),
               action: FilledButton.tonal(
                 onPressed: () => Navigator.pop(context),
@@ -79,7 +79,7 @@ class _Reading extends StatelessWidget {
   Widget build(BuildContext context) => const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [CircularProgressIndicator(), SizedBox(height: 16), Text('Lendo o extrato…')],
+          children: [CircularProgressIndicator(), SizedBox(height: 16), Text('Lendo o PDF…')],
         ),
       );
 }
@@ -172,7 +172,7 @@ class _Review extends StatelessWidget {
             child: EmptyView(
               icon: Icons.inbox_outlined,
               title: 'Nenhuma movimentação',
-              body: 'Este extrato não tem lançamentos no período.',
+              body: 'Este PDF não tem lançamentos no período.',
             ),
           )
         else
@@ -225,7 +225,7 @@ class _Header extends StatelessWidget {
           if (_period != null) Text(_period!, style: muted),
           const SizedBox(height: 4),
           Text('Marque o que deve virar gasto ou receita. Transferências entre suas contas, investimentos e '
-              'fatura do cartão vêm desmarcados para não contar o mesmo dinheiro duas vezes.', style: muted),
+              'pagamentos de fatura vêm desmarcados para não contar o mesmo dinheiro duas vezes.', style: muted),
           if (!preview.reconciled) ...[
             const SizedBox(height: 12),
             _ReconciliationWarning(preview: preview),
@@ -268,7 +268,7 @@ class _ReconciliationWarning extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Os valores lidos não batem com os totais do extrato '
+                'Os valores lidos não batem com os totais do banco '
                 '(saídas ${pair(preview.parsedOut, preview.statementOut)}, '
                 'entradas ${pair(preview.parsedIn, preview.statementIn)}). '
                 'Alguma linha pode ter ficado de fora: confira antes de importar.',
@@ -458,7 +458,7 @@ class _AdjustSheetState extends State<_AdjustSheet> {
         children: [
           Text('Ajustar lançamento', style: Theme.of(context).textTheme.titleMedium),
           if (statement.counterparty != null || statement.description != null)
-            Text('No extrato: ${statement.description ?? statement.counterparty}',
+            Text('No PDF: ${statement.description ?? statement.counterparty}',
                 style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 16),
           TextField(

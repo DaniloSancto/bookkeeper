@@ -72,7 +72,7 @@ class ExpensesPage extends StatelessWidget {
         : const ExpenseCascadeDismissed());
   }
 
-  /// Picks a bank statement PDF and opens its review; imported records show up on return.
+  /// Picks a bank statement or card bill PDF and opens its review; imported records show up on return.
   Future<void> _importStatement(BuildContext context) async {
     final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['pdf']);
     if (file == null || !context.mounted) return;
@@ -90,7 +90,7 @@ class ExpensesPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Gastos'), actions: [
         IconButton(
-          tooltip: 'Importar extrato',
+          tooltip: 'Importar extrato ou fatura',
           icon: const Icon(Icons.upload_file_outlined),
           onPressed: () => _importStatement(context),
         ),

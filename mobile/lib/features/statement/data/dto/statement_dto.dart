@@ -38,7 +38,7 @@ enum StatementLineKind {
   regular('REGULAR', null),
   ownTransfer('OWN_TRANSFER', 'Entre suas contas'),
   investment('INVESTMENT', 'Investimento'),
-  cardBill('CARD_BILL', 'Fatura do cartão');
+  cardBill('CARD_BILL', 'Pagamento de fatura');
 
   const StatementLineKind(this.wire, this.label);
 

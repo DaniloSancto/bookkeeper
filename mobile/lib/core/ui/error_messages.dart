@@ -13,7 +13,7 @@ String describeError(ApiException error) => switch (error.code) {
       ApiErrorCode.statementPasswordRequired => 'Este PDF é protegido por senha.',
       ApiErrorCode.statementPasswordInvalid => 'Senha incorreta para este PDF.',
       ApiErrorCode.statementUnrecognized =>
-        'Não reconhecemos este extrato. Por enquanto lemos extratos de conta do Nubank e do Santander, '
+        'Não reconhecemos este PDF. Por enquanto lemos extratos de conta e faturas de cartão do Nubank e do Santander, '
             'exportados em PDF pelo app ou internet banking (não foto nem digitalização).',
       ApiErrorCode.statementUnreadable => 'O arquivo não é um PDF válido.',
       _ when error.status >= 500 => 'O servidor encontrou um problema. Tente novamente em instantes.',
