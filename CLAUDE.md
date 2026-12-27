@@ -30,6 +30,50 @@ The user wants all four; order not decided yet — ask which comes first.
    following "Loans: recorded, not computed" below. Cascade 409s → confirmation
    dialog.
 
+### Next milestone: backend in production (after the app is more stable)
+
+Requested 2026-12-27. Once it starts, focus on it 100%. The user wants to
+understand the server side, so explain the choices along the way. Hosting not
+chosen yet — ask before implementing.
+
+- **Backend:** persistent JWT key (see "RSA key caveat"), no fallback
+  credentials in `application-prod.yml`, health check, login rate limiting,
+  decide whether registration stays public, Dockerfile.
+- **Server:** HTTPS (release builds refuse cleartext HTTP), Postgres not exposed
+  to the internet, automatic backups with a tested restore, repeatable deploy.
+- **App:** own release signing key, backed up (today release uses the debug key),
+  production `API_BASE_URL`, and a simple way to distribute an installable build —
+  only to install on the user's phone and test, not a store launch.
+
+### After the first stable backend deploy (1.0.0)
+
+Requested 2026-12-27 as a reminder: bring it up once production is stable, and
+implement none of it before then. The user wants to learn how each part works —
+build one stage at a time and explain it.
+
+**Branches**
+- `main` = production, `homolog` = under validation, `develop` = integration.
+- Work in `feat/`, `refactor/` or `fix/` + `<implementation-title>`, off `develop`.
+- Path: branch → PR → `develop` → `homolog` → `main`, with a version tag (`v1.1.0`).
+- `hotfix/<title>` branches off `main` and is merged back into `homolog` and `develop` too.
+
+**Homolog environment**
+- Start on the same VPS if memory allows: a second copy of the Docker Compose
+  project with its own database, passwords, JWT key and subdomain. This does not
+  isolate production from an outage or overload; a second server does, at a cost.
+- Fictitious data only, never a copy of the user's real financial data.
+- Three app versions (dev, homolog, prod), each with its own API URL, name and
+  application id, installable side by side.
+
+**Pipeline (GitHub Actions)**
+1. Every PR: backend tests, `flutter analyze` and `flutter test`.
+2. `homolog`: build the Docker image, push it to GitHub's registry, update the server.
+3. `main`: deploy the same, already validated image to production — triggered
+   manually, backup first, back to the previous version if it fails.
+
+Passwords live in GitHub Secrets, never in the repo. The APK stays a local build;
+generating it in the pipeline is a possible later stage.
+
 ## Monorepo layout
 
 ```
@@ -185,6 +229,13 @@ lib/features/<f>/view/              widgets
   stream. Statement import: "Importar extrato" on the Gastos app bar →
   `file_picker` (`FilePicker.pickFile`, v13 static API) → `StatementImportPage`
   (Bloc) → pops an `ImportStatementResponse`.
+- **Debug log panel** (`core/debug/`, debug builds only): shaking the device opens
+  `DebugLogPage` over `AppLog` — a JSONL file in the app's cache dir, last 500
+  entries, never sent anywhere. Records uncaught/bloc errors, every failed API
+  call and successful writes; never bodies, queries or headers. Backend 500s
+  carry their stack trace there because `application-dev.yml` sets
+  `spring.web.error.include-stacktrace: always` (prod keeps the default, never).
+  Everything hangs off `kDebugMode` in `main.dart`; release records nothing.
 - Money is never a `double` in app logic: `Money` holds cents; JSON numbers in/out.
 - Chart colors come from `core/ui/chart_palette.dart` (validated categorical
   palette, fixed order, folds into gray "Outros"); a category's color follows
@@ -312,8 +363,13 @@ editing it breaks Flyway's checksum validation. To check what's applied:
 - Repo is initialized; commit only when explicitly asked, never proactively.
 - Never run `git config` — if identity isn't set, ask the user to do it
   themselves (they can use `! git config --global ...` in the session).
-- Commit messages: short conventional-ish subject (`feat:`, `refactor:`,
-  `chore:`), a one-paragraph body explaining *why*, and end with
+- Commit subject: `type(scope): what changed`, in English — e.g.
+  `feat(backend): import credit card bills`.
+  - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`.
+  - Scopes: `backend`, `mobile`, `web`, `repo` (root files, general docs).
+  - A change on both sides becomes two commits, one per scope.
+  - Commits before 2026-12-27 have no scope; leave them, don't rewrite history.
+- Commit body: one short paragraph explaining *why*, ending with
   `Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>`.
 - `.mcp.json` is intentionally left untracked — don't `git add -A` blindly;
   check `git status` and stage files explicitly when in doubt.
