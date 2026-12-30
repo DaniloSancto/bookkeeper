@@ -250,9 +250,9 @@ lib/features/<f>/view/              widgets
   `file_picker` (`FilePicker.pickFile`, v13 static API) → `StatementImportPage`
   (Bloc) → pops an `ImportStatementResponse`.
 - **Debug log panel** (`core/debug/`, debug builds only): shaking the device opens
-  `DebugLogPage` over `AppLog` — a JSONL file in the app's cache dir, last 500
-  entries, never sent anywhere. Records uncaught/bloc errors, every failed API
-  call and successful writes; never bodies, queries or headers. Backend 500s
+  `DebugLogPage` over `AppLog` — a JSONL file in the app's cache dir, last 2000
+  entries, never sent anywhere. Records uncaught/bloc errors and every API
+  call, successful or not, including `/auth/refresh`; never bodies, queries or headers. Backend 500s
   carry their stack trace there because `application-dev.yml` sets
   `spring.web.error.include-stacktrace: always` (prod keeps the default, never).
   Everything hangs off `kDebugMode` in `main.dart`; release records nothing.
