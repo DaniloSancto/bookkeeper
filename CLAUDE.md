@@ -75,7 +75,14 @@ generating it in the pipeline is a possible later stage.
 backend/  Spring Boot API (Maven) — run ./mvnw from inside backend/
 mobile/   Flutter app (Android + iOS), org dev.danilosantos — current focus
 web/      reserved for a future web frontend, not started
+assets/   app icon source (SVG + PNGs + site.webmanifest), shared by mobile and web
 ```
+
+**App icon:** the source is `assets/bookkeeper-icon.svg`. `node assets/generate-icons.mjs`
+regenerates everything from it: the PNGs in `assets/`, the Android icons (legacy mipmaps,
+adaptive and themed) and the iOS `AppIcon.appiconset` (full bleed, no alpha channel —
+iOS rejects it). Never edit the generated files by hand; Flutter builds from the copies
+under `mobile/`, so commit them too.
 
 Every backend section below is relative to `backend/` (e.g. `src/main/...`
 means `backend/src/main/...`). `backend/docker-compose.yml` pins

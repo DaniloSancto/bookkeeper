@@ -1,0 +1,25 @@
+{
+  "name": "Bookkeeper",
+  "short_name": "Bookkeeper",
+  "icons": [
+    {
+      "src": "bookkeeper-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "bookkeeper-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "bookkeeper-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "theme_color": "#1BAF7A",
+  "background_color": "#1BAF7A",
+  "display": "standalone"
+}
