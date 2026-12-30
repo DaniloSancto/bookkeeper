@@ -12,14 +12,18 @@ is ever needed, it must be discussed explicitly before building it.
    `CARD_BILL` regex (a guess; no sample has shown that line yet).
 2. **Automatic category on import.** Done — see "Category suggestions" under
    "Statements: PDF import".
-3. **Incomes screen (mobile).** List/create/edit/delete incomes by month, like
-   the expenses screen. The backend `income` feature is complete; imported
-   incomes currently only show up as a dashboard total. Loan incomes
-   (`loanId != null`) can't change amount/date (409) and deleting one cascades.
+3. **Incomes screen (mobile).** Done — "Receitas" tab.
 4. **Loans screens (mobile).** Create a loan with the bank's installment table
    (or let `PriceTable` pre-fill it), pay installments, show interest saved —
    following "Loans: recorded, not computed" below. Cascade 409s → confirmation
    dialog.
+5. **Categories screen (mobile).** Rename and delete (the backend has both; today the
+   app only creates one inline from a form).
+6. **Account screen (mobile).** Edit the user's data and delete the account
+   (`PUT`/`DELETE /users/me`).
+
+Order agreed 2026-12-27: finish 4 → 5 → 6 (screens for what the backend already
+has), then the production milestone below.
 
 ### Next milestone: backend in production (after the app is more stable)
 
@@ -179,6 +183,10 @@ creates only the confirmed lines as expenses/incomes, in one transaction.
   each imported line (bank, date, type, amount, normalized text, occurrence among
   identical lines that day). A line counts as a duplicate only while its
   expense/income is still active.
+- `possibleDuplicate`: a `REGULAR` line that seems to be already recorded by hand (or by
+  a loan) — same type and amount, up to 3 days apart, record not linked to any imported
+  line. Each record explains one line only. It's a guess, so the app unselects the line
+  ("Parece já lançado") but the user can still import it.
 - Category suggestions: the preview fills `suggestedCategoryId` with the category the
   user last gave (highest record id) to the same merchant, expenses and incomes apart,
   from all their categorized records, typed by hand or imported. `CategorySuggester.merchantKey` normalizes
@@ -231,7 +239,7 @@ lib/features/<f>/view/              widgets
   dialog and retried with `cascade=true`.
 - File uploads go through `ApiClient.upload` (multipart, `UploadFile`). On the
   401 refresh-and-retry the `FormData` is cloned — a multipart body is a one-shot
-  stream. Statement import: "Importar extrato ou fatura" on the Gastos app bar →
+  stream. Statement import: `ImportStatementButton` on the Gastos and Receitas app bars →
   `file_picker` (`FilePicker.pickFile`, v13 static API) → `StatementImportPage`
   (Bloc) → pops an `ImportStatementResponse`.
 - **Debug log panel** (`core/debug/`, debug builds only): shaking the device opens
@@ -241,6 +249,9 @@ lib/features/<f>/view/              widgets
   carry their stack trace there because `application-dev.yml` sets
   `spring.web.error.include-stacktrace: always` (prod keeps the default, never).
   Everything hangs off `kDebugMode` in `main.dart`; release records nothing.
+- Every tab of `HomeShell` reloads on arrival: an import or a loan cascade in one tab
+  changes the others. Form pieces shared by features: `core/ui/money_field.dart`,
+  `features/category/view/category_picker.dart`, `core/form/form_status.dart`.
 - Money is never a `double` in app logic: `Money` holds cents; JSON numbers in/out.
 - Chart colors come from `core/ui/chart_palette.dart` (validated categorical
   palette, fixed order, folds into gray "Outros"); a category's color follows
