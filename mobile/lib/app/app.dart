@@ -8,6 +8,7 @@ import '../features/auth/view/login_page.dart';
 import '../features/category/data/category_repository.dart';
 import '../features/expense/data/expense_repository.dart';
 import '../features/income/data/income_repository.dart';
+import '../features/loan/data/loan_repository.dart';
 import '../features/statement/data/statement_repository.dart';
 import 'home_shell.dart';
 import 'theme.dart';
@@ -19,6 +20,7 @@ class BookkeeperApp extends StatelessWidget {
     required this.expenses,
     required this.incomes,
     required this.categories,
+    required this.loans,
     required this.statements,
     this.navigatorKey,
   });
@@ -27,6 +29,7 @@ class BookkeeperApp extends StatelessWidget {
   final ExpenseRepository expenses;
   final IncomeRepository incomes;
   final CategoryRepository categories;
+  final LoanRepository loans;
   final StatementRepository statements;
   final GlobalKey<NavigatorState>? navigatorKey;
 
@@ -38,6 +41,7 @@ class BookkeeperApp extends StatelessWidget {
         RepositoryProvider<ExpenseRepository>.value(value: expenses),
         RepositoryProvider<IncomeRepository>.value(value: incomes),
         RepositoryProvider<CategoryRepository>.value(value: categories),
+        RepositoryProvider<LoanRepository>.value(value: loans),
         RepositoryProvider<StatementRepository>.value(value: statements),
       ],
       child: BlocProvider(

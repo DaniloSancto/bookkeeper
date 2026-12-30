@@ -5,6 +5,7 @@ import 'package:bookkeeper/features/auth/data/dto/auth_dto.dart';
 import 'package:bookkeeper/features/category/data/dto/category_dto.dart';
 import 'package:bookkeeper/features/expense/data/dto/expense_dto.dart';
 import 'package:bookkeeper/features/income/data/dto/income_dto.dart';
+import 'package:bookkeeper/features/loan/data/dto/loan_dto.dart';
 import 'package:bookkeeper/features/statement/data/dto/statement_dto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -95,6 +96,124 @@ void main() {
     expect(income.amount, const Money(540000));
     expect(income.receivedOn, DateTime(2026, 10, 5));
     expect(income.isLoan, isTrue);
+  });
+
+  group('loan', () {
+    test('LoanResponse reads every field', () {
+      final loan = LoanResponse.fromJson({
+        'id': 7,
+        'lender': 'Banco X',
+        'principal': 1000,
+        'monthlyRate': 1.99,
+        'installmentsCount': 2,
+        'contractedOn': '2026-01-10',
+        'incomeId': 50,
+        'totalScheduled': 1101.4,
+        'totalPaid': 540.1,
+        'interestSaved': 10,
+        'remainingBalance': 551.3,
+        'installments': [
+          {
+            'number': 1,
+            'dueOn': '2026-02-10',
+            'scheduledAmount': 550.1,
+            'paidAmount': 540.1,
+            'paidAt': '2026-02-09T09:15:00',
+            'interestSaved': 10,
+            'expenseId': 101,
+          },
+          {
+            'number': 2,
+            'dueOn': '2026-03-10',
+            'scheduledAmount': 551.3,
+            'paidAmount': null,
+            'paidAt': null,
+            'interestSaved': null,
+            'expenseId': null,
+          },
+        ],
+      });
+
+      expect(
+          loan,
+          LoanResponse(
+            id: 7,
+            lender: 'Banco X',
+            principal: const Money(100000),
+            monthlyRate: 1.99,
+            installmentsCount: 2,
+            contractedOn: DateTime(2026, 1, 10),
+            incomeId: 50,
+            totalScheduled: const Money(110140),
+            totalPaid: const Money(54010),
+            interestSaved: const Money(1000),
+            remainingBalance: const Money(55130),
+            installments: [
+              LoanInstallmentResponse(
+                number: 1,
+                dueOn: DateTime(2026, 2, 10),
+                scheduledAmount: const Money(55010),
+                paidAmount: const Money(54010),
+                paidAt: DateTime(2026, 2, 9, 9, 15),
+                interestSaved: const Money(1000),
+                expenseId: 101,
+              ),
+              LoanInstallmentResponse(
+                  number: 2, dueOn: DateTime(2026, 3, 10), scheduledAmount: const Money(55130)),
+            ],
+          ));
+      expect(loan.paidCount, 1);
+      expect(loan.isSettled, isFalse);
+      expect(loan.next?.number, 2);
+      expect(loan.next?.isOverdue(DateTime(2026, 3, 10, 22)), isFalse);
+      expect(loan.next?.isOverdue(DateTime(2026, 3, 11)), isTrue);
+    });
+
+    test('CreateLoanRequest writes the table, or asks for one', () {
+      final request = CreateLoanRequest(
+        lender: 'Banco X',
+        principal: const Money(100000),
+        monthlyRate: 1.99,
+        contractedOn: DateTime(2026, 1, 10),
+        installments: [InstallmentRequest(dueOn: DateTime(2026, 2, 10), amount: const Money(55010))],
+      );
+
+      expect(request.toJson(), {
+        'lender': 'Banco X',
+        'principal': 1000,
+        'monthlyRate': 1.99,
+        'installmentsCount': null,
+        'contractedOn': '2026-01-10',
+        'installments': [
+          {'dueOn': '2026-02-10', 'amount': 550.1},
+        ],
+      });
+      expect(const CreateLoanRequest(installmentsCount: 3).toJson()['installments'], isNull);
+    });
+
+    test('LoanPreviewResponse reads the generated table', () {
+      final preview = LoanPreviewResponse.fromJson({
+        'installments': [
+          {'dueOn': '2026-02-10', 'amount': 550.1},
+        ],
+      });
+
+      expect(preview.installments, [InstallmentRequest(dueOn: DateTime(2026, 2, 10), amount: const Money(55010))]);
+    });
+
+    test('installment payment and correction', () {
+      final paidAt = DateTime(2026, 2, 9, 9, 15);
+
+      expect(PayInstallmentRequest(amount: const Money(54010), paidAt: paidAt, paymentType: PaymentType.pix).toJson(),
+          {'amount': 540.1, 'paidAt': '2026-02-09T09:15:00', 'paymentType': 'PIX'});
+      expect(UpdateInstallmentRequest(paidAmount: const Patch.set(Money(100)), paidAt: Patch.set(paidAt)).toJson(),
+          {'paidAmount': 1, 'paidAt': '2026-02-09T09:15:00'});
+      expect(
+          UpdateInstallmentRequest(
+              dueOn: Patch.set(DateTime(2026, 2, 11)), scheduledAmount: const Patch.set(Money(200))).toJson(),
+          {'dueOn': '2026-02-11', 'scheduledAmount': 2});
+      expect(UpdateInstallmentRequest().isEmpty, isTrue);
+    });
   });
 
   test('category request and response', () {

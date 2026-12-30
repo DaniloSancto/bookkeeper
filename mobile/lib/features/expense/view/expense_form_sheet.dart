@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/ui/date_fields.dart';
 import '../../../core/ui/error_messages.dart';
 import '../../../core/ui/money_field.dart';
 import '../../category/data/category_repository.dart';
@@ -114,7 +114,7 @@ class _FormBody extends StatelessWidget {
           decoration: const InputDecoration(labelText: 'Local', prefixIcon: Icon(Icons.place_outlined)),
         ),
         const SizedBox(height: 12),
-        _PaidAtRow(paidAt: state.paidAt, onChanged: cubit.paidAtChanged),
+        DateTimeRow(value: state.paidAt, onChanged: cubit.paidAtChanged),
         Theme(
           data: theme.copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
@@ -149,49 +149,6 @@ class _FormBody extends StatelessWidget {
             label: Text('Excluir gasto', style: TextStyle(color: theme.colorScheme.error)),
           ),
         ],
-      ],
-    );
-  }
-}
-
-class _PaidAtRow extends StatelessWidget {
-  const _PaidAtRow({required this.paidAt, required this.onChanged});
-
-  final DateTime paidAt;
-  final ValueChanged<DateTime> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            icon: const Icon(Icons.calendar_today_outlined, size: 18),
-            label: Text(DateFormat("d 'de' MMM 'de' y", 'pt_BR').format(paidAt)),
-            onPressed: () async {
-              final date = await showDatePicker(
-                context: context,
-                initialDate: paidAt,
-                firstDate: DateTime(2000),
-                lastDate: DateTime.now().add(const Duration(days: 365)),
-              );
-              if (date != null) {
-                onChanged(DateTime(date.year, date.month, date.day, paidAt.hour, paidAt.minute, paidAt.second));
-              }
-            },
-          ),
-        ),
-        const SizedBox(width: 12),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.schedule, size: 18),
-          label: Text(DateFormat.Hm('pt_BR').format(paidAt)),
-          onPressed: () async {
-            final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(paidAt));
-            if (time != null) {
-              onChanged(DateTime(paidAt.year, paidAt.month, paidAt.day, time.hour, time.minute));
-            }
-          },
-        ),
       ],
     );
   }

@@ -13,6 +13,7 @@ import 'features/auth/data/auth_repository.dart';
 import 'features/category/data/category_repository.dart';
 import 'features/expense/data/expense_repository.dart';
 import 'features/income/data/income_repository.dart';
+import 'features/loan/data/loan_repository.dart';
 import 'features/statement/data/statement_repository.dart';
 
 Future<void> main() async {
@@ -33,6 +34,7 @@ Future<void> main() async {
     expenses: ApiExpenseRepository(client),
     incomes: ApiIncomeRepository(client),
     categories: ApiCategoryRepository(client),
+    loans: ApiLoanRepository(client),
     statements: ApiStatementRepository(client),
   );
   runApp(log == null

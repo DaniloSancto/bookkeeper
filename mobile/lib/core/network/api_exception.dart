@@ -13,6 +13,11 @@ abstract final class ApiErrorCode {
   static const incomeNotFound = 'INCOME_NOT_FOUND';
   static const incomeLinkedToLoan = 'INCOME_LINKED_TO_LOAN';
   static const loanHasPaidInstallments = 'LOAN_HAS_PAID_INSTALLMENTS';
+  static const loanNotFound = 'LOAN_NOT_FOUND';
+  static const installmentNotFound = 'INSTALLMENT_NOT_FOUND';
+  static const installmentAlreadyPaid = 'INSTALLMENT_ALREADY_PAID';
+  static const installmentNotPaid = 'INSTALLMENT_NOT_PAID';
+  static const invalidLoan = 'INVALID_LOAN';
   static const malformedRequest = 'MALFORMED_REQUEST';
   static const invalidDateRange = 'INVALID_DATE_RANGE';
   static const statementPasswordRequired = 'STATEMENT_PASSWORD_REQUIRED';

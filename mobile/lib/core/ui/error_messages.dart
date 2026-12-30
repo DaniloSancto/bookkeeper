@@ -13,6 +13,11 @@ String describeError(ApiException error) => switch (error.code) {
       ApiErrorCode.incomeNotFound => 'Essa receita não existe mais.',
       ApiErrorCode.incomeLinkedToLoan =>
         'Valor e data desta receita vêm de um empréstimo e só podem ser alterados pelo empréstimo.',
+      ApiErrorCode.loanNotFound => 'Esse empréstimo não existe mais.',
+      ApiErrorCode.installmentNotFound => 'Essa parcela não existe mais.',
+      ApiErrorCode.installmentAlreadyPaid => 'Essa parcela já foi paga.',
+      ApiErrorCode.installmentNotPaid => 'Essa parcela ainda não foi paga.',
+      ApiErrorCode.invalidLoan => 'Confira os dados do empréstimo: valores, datas e taxa.',
       ApiErrorCode.statementPasswordRequired => 'Este PDF é protegido por senha.',
       ApiErrorCode.statementPasswordInvalid => 'Senha incorreta para este PDF.',
       ApiErrorCode.statementUnrecognized =>

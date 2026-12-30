@@ -10,6 +10,8 @@ import 'package:bookkeeper/features/expense/data/dto/expense_dto.dart';
 import 'package:bookkeeper/features/expense/data/expense_repository.dart';
 import 'package:bookkeeper/features/income/data/dto/income_dto.dart';
 import 'package:bookkeeper/features/income/data/income_repository.dart';
+import 'package:bookkeeper/features/loan/data/dto/loan_dto.dart';
+import 'package:bookkeeper/features/loan/data/loan_repository.dart';
 import 'package:bookkeeper/features/statement/data/dto/statement_dto.dart';
 import 'package:bookkeeper/features/statement/data/statement_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,42 @@ void main() {
     adapter = FakeAdapter();
     tokens = InMemoryTokenStorage(const AuthTokens(accessToken: 'a', refreshToken: 'r'));
     client = ApiClient(baseUrl: 'http://api.test', tokens: tokens, adapter: adapter);
+  });
+
+  group('ApiLoanRepository', () {
+    const installment = {'number': 2, 'dueOn': '2026-03-10', 'scheduledAmount': 400};
+
+    test('pays, corrects and reopens an installment by its number', () async {
+      final loans = ApiLoanRepository(client);
+      adapter.handler = (options) => options.method == 'DELETE' ? json(null, 204) : json(installment, 200);
+
+      await loans.pay(7, 2, PayInstallmentRequest(amount: const Money(38000), paidAt: DateTime(2026, 3, 9)));
+      await loans.updateInstallment(7, 2, UpdateInstallmentRequest(scheduledAmount: const Patch.set(Money(40000))));
+      await loans.undoPayment(7, 2);
+
+      expect([for (final r in adapter.requests) '${r.method} ${r.uri.path}'], [
+        'POST /loans/7/installments/2/payment',
+        'PATCH /loans/7/installments/2',
+        'DELETE /loans/7/installments/2/payment',
+      ]);
+    });
+
+    test('previews the table without creating the loan', () async {
+      adapter.handler = (_) => json({'installments': []}, 200);
+
+      await ApiLoanRepository(client).preview(const CreateLoanRequest(installmentsCount: 3));
+
+      expect(adapter.requests.single.method, 'POST');
+      expect(adapter.requests.single.uri.path, '/loans/preview');
+    });
+
+    test('delete carries the cascade confirmation', () async {
+      adapter.handler = (_) => json(null, 204);
+
+      await ApiLoanRepository(client).delete(7, cascade: true);
+
+      expect(adapter.requests.single.uri.toString(), 'http://api.test/loans/7?cascade=true');
+    });
   });
 
   group('ApiExpenseRepository', () {
