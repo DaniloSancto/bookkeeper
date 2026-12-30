@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bookkeeper/core/contract/money.dart';
 import 'package:bookkeeper/core/network/api_exception.dart';
@@ -122,4 +124,18 @@ void main() {
           .having((s) => s.categoryId, 'categoryId', 2),
     ],
   );
+
+  test('answers arriving after the sheet closed are ignored', () async {
+    final category = Completer<CategoryResponse>();
+    final saved = Completer<IncomeResponse>();
+    when(() => categoryRepository.create(any())).thenAnswer((_) => category.future);
+    when(() => incomes.create(any())).thenAnswer((_) => saved.future);
+    final cubit = build()..amountChanged(const Money(100));
+    final pending = [cubit.createCategory('Mercado'), cubit.save()];
+    await cubit.close();
+    category.complete(const CategoryResponse(id: 9, name: 'Mercado'));
+    saved.complete(const IncomeResponse(id: 1));
+
+    await expectLater(Future.wait(pending), completes);
+  });
 }

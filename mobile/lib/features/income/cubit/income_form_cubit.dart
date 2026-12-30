@@ -54,9 +54,11 @@ class IncomeFormCubit extends Cubit<IncomeFormState> {
     if (trimmed.isEmpty) return;
     try {
       final created = await _categories.create(trimmed);
+      if (isClosed) return;
       final categories = [...state.categories, created]..sort((a, b) => a.name.compareTo(b.name));
       emit(state.copyWith(categories: categories, categoryId: () => created.id, error: () => null));
     } on ApiException catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(error: () => e));
     }
   }

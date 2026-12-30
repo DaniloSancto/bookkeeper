@@ -53,7 +53,7 @@ class DashboardCubit extends Cubit<DashboardState> {
         _incomes.findByPeriod(month, month),
         _categories.findAll(),
       ]);
-      if (state.month != month) return;
+      if (isClosed || state.month != month) return;
       emit(DashboardState(
         month: month,
         status: DashboardStatus.success,
@@ -66,7 +66,7 @@ class DashboardCubit extends Cubit<DashboardState> {
         ),
       ));
     } on ApiException catch (e) {
-      if (state.month != month) return;
+      if (isClosed || state.month != month) return;
       emit(DashboardState(month: month, status: DashboardStatus.failure, summary: state.summary, error: e));
     }
   }

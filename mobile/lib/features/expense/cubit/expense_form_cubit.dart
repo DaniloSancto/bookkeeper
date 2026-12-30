@@ -64,9 +64,11 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
     if (trimmed.isEmpty) return;
     try {
       final created = await _categories.create(trimmed);
+      if (isClosed) return;
       final categories = [...state.categories, created]..sort((a, b) => a.name.compareTo(b.name));
       emit(state.copyWith(categories: categories, categoryId: () => created.id, error: () => null));
     } on ApiException catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(error: () => e));
     }
   }
@@ -85,8 +87,10 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
         paidAt: state.paidAt,
         categoryId: state.categoryId,
       ));
+      if (isClosed) return;
       emit(state.copyWith(status: FormStatus.saved));
     } on ApiException catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(status: FormStatus.failure, error: () => e));
     }
   }
@@ -108,8 +112,10 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
     emit(state.copyWith(status: FormStatus.saving, error: () => null));
     try {
       await _expenses.update(original.id, request);
+      if (isClosed) return;
       emit(state.copyWith(status: FormStatus.saved));
     } on ApiException catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(status: FormStatus.failure, error: () => e));
     }
   }

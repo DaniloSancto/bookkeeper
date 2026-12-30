@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bookkeeper/core/contract/money.dart';
 import 'package:bookkeeper/core/network/api_exception.dart';
@@ -76,4 +78,18 @@ void main() {
           .having((s) => s.error, 'error', ApiException.network()),
     ],
   );
+
+  for (final fails in [false, true]) {
+    test('an answer (failure: $fails) arriving after the screen closed is ignored', () async {
+      final slow = Completer<List<ExpenseResponse>>();
+      when(() => expenses.findByPeriod(any(), any())).thenAnswer((_) => slow.future);
+      when(() => incomes.findByPeriod(any(), any())).thenAnswer((_) async => []);
+      final cubit = build();
+      final loading = cubit.load();
+      await cubit.close();
+      fails ? slow.completeError(ApiException.network()) : slow.complete([]);
+
+      await expectLater(loading, completes);
+    });
+  }
 }
