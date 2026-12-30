@@ -360,6 +360,7 @@ class _LineTile extends StatelessWidget {
               ),
               if (statement.kind.label != null) _Badge(statement.kind.label!),
               if (statement.duplicate) const _Badge('Já importado'),
+              if (statement.possibleDuplicate) const _Badge('Parece já lançado'),
             ],
           ),
         ),
@@ -397,7 +398,9 @@ class _Pill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 14, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 4),
-          Text(label, style: theme.textTheme.labelMedium),
+          Flexible(
+            child: Text(label, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium),
+          ),
         ]),
       ),
     );

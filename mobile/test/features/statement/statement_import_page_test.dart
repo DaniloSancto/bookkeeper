@@ -48,6 +48,16 @@ void main() {
     kind: StatementLineKind.regular,
     duplicate: true,
   );
+  final typedIn = StatementLineResponse(
+    fingerprint: 'typed',
+    date: DateTime(2026, 9, 8),
+    type: StatementLineType.income,
+    amount: const Money(250000),
+    description: 'SALARIO',
+    kind: StatementLineKind.regular,
+    duplicate: false,
+    possibleDuplicate: true,
+  );
   StatementPreviewResponse preview({bool reconciled = true}) => StatementPreviewResponse(
         bank: Bank.nubank,
         periodStart: DateTime(2026, 9, 1),
@@ -57,7 +67,7 @@ void main() {
         statementOut: const Money(5000),
         parsedIn: const Money(50000),
         parsedOut: const Money(3990),
-        lines: [groceries, ownTransfer, imported],
+        lines: [groceries, ownTransfer, imported, typedIn],
       );
 
   late MockStatementRepository statements;
@@ -77,6 +87,9 @@ void main() {
 
   /// Opens the page from a button, so popping it hands the result back here.
   Future<ValueNotifier<ImportStatementResponse?>> open(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     final popped = ValueNotifier<ImportStatementResponse?>(null);
     await tester.pumpWidget(MultiRepositoryProvider(
       providers: [
@@ -118,6 +131,8 @@ void main() {
     expect(find.text('Entre suas contas'), findsOneWidget);
     expect(checked(tester, 'PADARIA'), isFalse);
     expect(find.text('Já importado'), findsOneWidget);
+    expect(checked(tester, 'SALARIO'), isFalse);
+    expect(find.text('Parece já lançado'), findsOneWidget);
     expect(find.text('Importar 1'), findsOneWidget);
 
     await tester.tap(find.text('Importar 1'));

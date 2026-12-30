@@ -6,10 +6,10 @@ enum StatementImportStatus { initial, loading, needsPassword, ready, importing, 
 class ReviewLine extends Equatable {
   const ReviewLine({required this.line, required this.selected, this.categoryId, required this.description});
 
-  /// Only real spending/income not imported before starts selected.
+  /// Only real spending/income not recorded yet starts selected.
   factory ReviewLine.from(StatementLineResponse line) => ReviewLine(
         line: line,
-        selected: line.kind == StatementLineKind.regular && !line.duplicate,
+        selected: line.kind == StatementLineKind.regular && !line.duplicate && !line.possibleDuplicate,
         categoryId: line.suggestedCategoryId,
         description: line.description ?? '',
       );

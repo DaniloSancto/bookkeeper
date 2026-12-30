@@ -120,6 +120,20 @@ void main() {
     expect(line.copyWith(categoryId: () => null).isSuggestion, isFalse);
   });
 
+  test('a line that seems typed in already starts unselected', () {
+    final line = ReviewLine.from(StatementLineResponse(
+      fingerprint: 'f',
+      date: DateTime(2026, 9, 1),
+      type: StatementLineType.income,
+      amount: const Money(250000),
+      kind: StatementLineKind.regular,
+      duplicate: false,
+      possibleDuplicate: true,
+    ));
+
+    expect(line.selected, isFalse);
+  });
+
   test('totals only the selected lines, per direction', () {
     expect(ready.selectedCount, 2);
     expect(ready.selectedExpenses, const Money(3000));

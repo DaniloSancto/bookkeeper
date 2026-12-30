@@ -139,6 +139,7 @@ void main() {
             'paymentType': 'DEBIT',
             'kind': 'REGULAR',
             'duplicate': false,
+            'possibleDuplicate': true,
             'merchantKey': 'POSTO FICTICIO',
             'suggestedCategoryId': 3,
           },
@@ -172,6 +173,7 @@ void main() {
         paymentType: PaymentType.debit,
         kind: StatementLineKind.regular,
         duplicate: false,
+        possibleDuplicate: true,
         merchantKey: 'POSTO FICTICIO',
         suggestedCategoryId: 3,
       ));

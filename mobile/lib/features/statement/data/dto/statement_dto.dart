@@ -63,6 +63,7 @@ class StatementLineResponse extends Equatable {
     this.paymentType,
     required this.kind,
     required this.duplicate,
+    this.possibleDuplicate = false,
     this.merchantKey,
     this.suggestedCategoryId,
   });
@@ -77,6 +78,7 @@ class StatementLineResponse extends Equatable {
         paymentType: PaymentType.fromJson(json['paymentType']),
         kind: StatementLineKind.fromJson(json['kind']),
         duplicate: json['duplicate'] as bool,
+        possibleDuplicate: json['possibleDuplicate'] as bool? ?? false,
         merchantKey: json['merchantKey'] as String?,
         suggestedCategoryId: (json['suggestedCategoryId'] as num?)?.toInt(),
       );
@@ -96,6 +98,9 @@ class StatementLineResponse extends Equatable {
   /// Already imported, and its expense/income still exists.
   final bool duplicate;
 
+  /// The user seems to have recorded it by hand: same amount, close date.
+  final bool possibleDuplicate;
+
   /// Identifies the merchant for future suggestions; sent back on import.
   final String? merchantKey;
 
@@ -105,8 +110,8 @@ class StatementLineResponse extends Equatable {
   @override
   List<Object?> get props =>
       [
-        fingerprint, date, type, amount, description, counterparty, paymentType, kind, duplicate, merchantKey,
-        suggestedCategoryId,
+        fingerprint, date, type, amount, description, counterparty, paymentType, kind, duplicate,
+        possibleDuplicate, merchantKey, suggestedCategoryId,
       ];
 }
 
