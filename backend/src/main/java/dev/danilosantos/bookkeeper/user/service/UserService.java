@@ -5,8 +5,10 @@ import dev.danilosantos.bookkeeper.user.dto.UpdateUserRequest;
 import dev.danilosantos.bookkeeper.user.dto.UserResponse;
 import dev.danilosantos.bookkeeper.user.entity.User;
 import dev.danilosantos.bookkeeper.user.exception.EmailAlreadyInUseException;
+import dev.danilosantos.bookkeeper.user.exception.RegistrationClosedException;
 import dev.danilosantos.bookkeeper.user.exception.UserNotFoundException;
 import dev.danilosantos.bookkeeper.user.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,14 +18,20 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final boolean registrationEnabled;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       @Value("${bookkeeper.auth.registration-enabled}") boolean registrationEnabled) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.registrationEnabled = registrationEnabled;
     }
 
     @Transactional
     public UserResponse create(CreateUserRequest request) {
+        if (!registrationEnabled) {
+            throw new RegistrationClosedException();
+        }
         if (userRepository.existsByEmail(request.email())) {
             throw new EmailAlreadyInUseException(request.email());
         }

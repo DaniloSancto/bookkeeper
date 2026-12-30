@@ -5,6 +5,8 @@ import dev.danilosantos.bookkeeper.auth.dto.LogoutRequest;
 import dev.danilosantos.bookkeeper.auth.dto.RefreshRequest;
 import dev.danilosantos.bookkeeper.auth.dto.TokenResponse;
 import dev.danilosantos.bookkeeper.auth.service.AuthService;
+import dev.danilosantos.bookkeeper.auth.service.LoginAttempts;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,14 +18,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final LoginAttempts loginAttempts;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, LoginAttempts loginAttempts) {
         this.authService = authService;
+        this.loginAttempts = loginAttempts;
     }
 
     @PostMapping("/login")
-    public TokenResponse login(@RequestBody LoginRequest request) {
-        return authService.login(request);
+    public TokenResponse login(@RequestBody LoginRequest request, HttpServletRequest http) {
+        loginAttempts.register(http.getRemoteAddr());
+        TokenResponse tokens = authService.login(request);
+        loginAttempts.clear(http.getRemoteAddr());
+        return tokens;
     }
 
     @PostMapping("/refresh")

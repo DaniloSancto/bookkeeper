@@ -35,7 +35,7 @@ class UserServiceTest {
     private UserService userService;
 
     private UserService service() {
-        return new UserService(userRepository, passwordEncoder);
+        return new UserService(userRepository, passwordEncoder, true);
     }
 
     @Test

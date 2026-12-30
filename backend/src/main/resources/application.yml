@@ -21,3 +21,7 @@ bookkeeper:
   auth:
     access-token-ttl: 15m
     refresh-token-ttl: 7d
+    # Failed logins allowed per client address in each window.
+    login-max-attempts: 10
+    login-attempts-window: 15m
+    registration-enabled: true
