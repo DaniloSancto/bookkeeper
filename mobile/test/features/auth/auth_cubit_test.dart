@@ -107,4 +107,16 @@ void main() {
     expect: () => [const AuthState.unauthenticated()],
     verify: (_) => verify(() => repository.logout()).called(1),
   );
+
+  test('opening the app while the server is failing keeps the session', () async {
+    final repository = MockAuthRepository();
+    when(() => repository.sessionExpired).thenAnswer((_) => const Stream.empty());
+    when(() => repository.hasSession()).thenAnswer((_) async => true);
+    when(() => repository.me()).thenThrow(const ApiException(status: 503, code: ApiErrorCode.unknown));
+    final cubit = AuthCubit(repository);
+    addTearDown(cubit.close);
+    await cubit.start();
+
+    expect(cubit.state, const AuthState.authenticated(null));
+  });
 }

@@ -25,9 +25,9 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       emit(AuthState.authenticated(await _repository.me()));
     } on ApiException catch (e) {
-      // Offline: keep the session, the pages show their own connection errors.
+      // Offline or server failing: keep the session, the pages show their own errors.
       // Anything else means the session is unusable.
-      emit(e.code == ApiErrorCode.network ? const AuthState.authenticated(null) : const AuthState.unauthenticated());
+      emit(e.isTemporary ? const AuthState.authenticated(null) : const AuthState.unauthenticated());
     }
   }
 

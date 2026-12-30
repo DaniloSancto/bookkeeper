@@ -78,6 +78,9 @@ class ApiException extends Equatable implements Exception {
   /// A 409 that only asks for confirmation: repeating with `cascade=true` proceeds.
   bool get isCascadeConflict => ApiErrorCode._cascadeConflicts.contains(code);
 
+  /// No answer, or the server failed: says nothing about the request or the session.
+  bool get isTemporary => code == ApiErrorCode.network || status >= 500;
+
   @override
   List<Object?> get props => [status, code, title, detail, properties];
 

@@ -183,4 +183,46 @@ void main() {
     await expired;
     expect(await tokens.read(), isNull);
   });
+
+  group('a refresh that fails without being rejected keeps the session', () {
+    late bool expired;
+
+    setUp(() {
+      expired = false;
+      client.sessionExpired.listen((_) => expired = true);
+    });
+
+    Future<ApiException> failure() async {
+      try {
+        await client.get('/users/me', decode: (j) => j);
+      } on ApiException catch (e) {
+        return e;
+      }
+      return fail('should have failed');
+    }
+
+    test('no connection', () async {
+      adapter.handler = (options) => options.path.endsWith('/auth/refresh')
+          ? throw DioException.connectionError(requestOptions: options, reason: 'Connection refused')
+          : json(null, 401);
+
+      expect((await failure()).code, ApiErrorCode.network);
+      expect(await tokens.read(), const AuthTokens(accessToken: 'access-1', refreshToken: 'refresh-1'));
+      expect(expired, isFalse);
+    });
+
+    test('server error, and the next call refreshes normally', () async {
+      adapter.handler = (options) => options.path.endsWith('/auth/refresh')
+          ? json({'status': 503, 'code': 'SERVICE_UNAVAILABLE'}, 503)
+          : json(null, 401);
+
+      expect((await failure()).status, 503);
+      expect(expired, isFalse);
+
+      adapter.handler = (options) => options.path.endsWith('/auth/refresh')
+          ? json({'accessToken': 'access-2', 'refreshToken': 'refresh-2'}, 200)
+          : json({'ok': true}, options.headers['Authorization'] == 'Bearer access-2' ? 200 : 401);
+      expect(await client.get('/users/me', decode: (j) => j), {'ok': true});
+    });
+  });
 }

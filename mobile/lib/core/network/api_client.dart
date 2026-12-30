@@ -180,9 +180,12 @@ class ApiClient {
         await _tokens.save(fresh);
       } on DioException catch (refreshError) {
         _reportFailure('POST', path, watch, refreshError);
+        // Only a rejected token ends the session. Offline or with the server
+        // failing it is still good, and the next call tries again.
+        if (refreshError.response?.statusCode != 401) return handler.next(refreshError);
         await _tokens.clear();
         _sessionExpired.add(null);
-        return handler.next(refreshError.response == null ? refreshError : error);
+        return handler.next(error);
       }
     }
 
