@@ -13,16 +13,13 @@ is ever needed, it must be discussed explicitly before building it.
 2. **Automatic category on import.** Done — see "Category suggestions" under
    "Statements: PDF import".
 3. **Incomes screen (mobile).** Done — "Receitas" tab.
-4. **Loans screens (mobile).** Create a loan with the bank's installment table
-   (or let `PriceTable` pre-fill it), pay installments, show interest saved —
-   following "Loans: recorded, not computed" below. Cascade 409s → confirmation
-   dialog.
+4. **Loans screens (mobile).** Done — "Empréstimos" tab.
 5. **Categories screen (mobile).** Rename and delete (the backend has both; today the
    app only creates one inline from a form).
 6. **Account screen (mobile).** Edit the user's data and delete the account
    (`PUT`/`DELETE /users/me`).
 
-Order agreed 2026-12-27: finish 4 → 5 → 6 (screens for what the backend already
+Order agreed 2026-12-27: finish 5 → 6 (screens for what the backend already
 has), then the production milestone below.
 
 ### Next milestone: backend in production (after the app is more stable)
@@ -146,7 +143,10 @@ The bank's installment table and every paid amount are stored as the bank
 reports them — never derived from the rate. Real bank figures (IOF, insurance,
 daily pro-rata, rounding) never match a textbook formula, and the user
 populates real data, so a computed value would just disagree with the bank.
-`PriceTable` only pre-fills installments when no table is sent. "Interest
+`PriceTable` only pre-fills installments when no table is sent; `POST /loans/preview`
+returns that table without saving, so the app shows it for correction first and always
+creates the loan with an explicit table. When the user knows the bank's installment
+amount, the app fills the rows with it and no estimate is made. "Interest
 saved" = scheduled − paid per installment. `POST /loans` also creates the
 received money as an `Income` with `loanId` set (so reports can exclude it
 from real income), and paying an installment creates the matching `Expense`.
