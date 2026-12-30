@@ -80,7 +80,7 @@ void main() {
     expect(adapter.requests.map((r) => r.path), ['/users/me', '/auth/refresh', '/users/me']);
   });
 
-  group('reports each call once, after any refresh and retry', () {
+  group('reports each call once, plus the refresh behind it', () {
     late List<ApiCall> calls;
 
     setUp(() {
@@ -96,13 +96,24 @@ void main() {
       expect(calls.single.error, isNull);
     });
 
-    test('a 401 recovered by the refresh is a success', () async {
+    test('a 401 recovered by the refresh is a success, after the refresh itself', () async {
       adapter.handler = (options) => options.path.endsWith('/auth/refresh')
           ? json({'accessToken': 'access-2', 'refreshToken': 'refresh-2'}, 200)
           : json({}, options.headers['Authorization'] == 'Bearer access-2' ? 200 : 401);
       await client.get('/things', decode: (j) => j);
 
-      expect(calls.single.status, 200);
+      expect([for (final c in calls) (c.method, c.path, c.status)],
+          [('POST', '/auth/refresh', 200), ('GET', '/things', 200)]);
+    });
+
+    test('a rejected refresh is reported with its reason', () async {
+      adapter.handler = (options) => options.path.endsWith('/auth/refresh')
+          ? json({'status': 401, 'code': 'INVALID_REFRESH_TOKEN'}, 401)
+          : json(null, 401);
+      await expectLater(client.get('/things', decode: (j) => j), throwsA(isA<ApiException>()));
+
+      expect([for (final c in calls) (c.path, c.status)], [('/auth/refresh', 401), ('/things', 401)]);
+      expect(calls.first.error!.code, ApiErrorCode.invalidRefreshToken);
     });
 
     test('failure', () async {

@@ -49,10 +49,10 @@ class LogEntry extends Equatable {
 /// object per line in [_file], capped at [maxEntries]. Request and response
 /// bodies are never recorded, so no password, token or amount gets in from them.
 class AppLog extends ChangeNotifier {
-  AppLog({this._file, this.maxEntries = 500, this._clock = DateTime.now});
+  AppLog({this._file, this.maxEntries = 2000, this._clock = DateTime.now});
 
   /// Restores what previous runs left in [file].
-  static Future<AppLog> open(File file, {int maxEntries = 500, DateTime Function() clock = DateTime.now}) async {
+  static Future<AppLog> open(File file, {int maxEntries = 2000, DateTime Function() clock = DateTime.now}) async {
     final log = AppLog(file: file, maxEntries: maxEntries, clock: clock);
     await log._restore();
     return log;
@@ -87,11 +87,9 @@ class AppLog extends ChangeNotifier {
     add(LogLevel.error, LogSource.app, origin == null ? '$error' : '$origin: $error', details: stack?.toString());
   }
 
-  /// Every failure, plus successful writes. Successful reads are just noise.
+  /// Every call, successful or not, including the token refreshes behind them.
   void recordCall(ApiCall call) {
     final error = call.error;
-    if (error == null && call.method == 'GET') return;
-
     final status = call.status;
     final outcome = [?status, ?error?.code].join(' ');
     final details = [

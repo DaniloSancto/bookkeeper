@@ -90,14 +90,14 @@ void main() {
         method: method, path: '/expenses', baseUrl: 'http://api.test', duration: const Duration(milliseconds: 42),
         status: status, error: error, cause: cause);
 
-    test('successful reads are noise; successful writes are recorded', () {
+    test('every success is recorded, reads and writes', () {
       final log = AppLog();
       log.recordCall(call('GET', status: 200));
       log.recordCall(call('POST', status: 201));
 
-      expect(log.entries.single.message, 'POST /expenses → 201 (42 ms)');
-      expect(log.entries.single.level, LogLevel.info);
-      expect(log.entries.single.source, LogSource.api);
+      expect([for (final e in log.entries) e.message],
+          ['POST /expenses → 201 (42 ms)', 'GET /expenses → 200 (42 ms)']);
+      expect(log.entries.map((e) => (e.level, e.source)), everyElement((LogLevel.info, LogSource.api)));
     });
 
     test('4xx is a warning carrying the problem code', () {

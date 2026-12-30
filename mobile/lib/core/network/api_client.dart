@@ -102,9 +102,6 @@ class ApiClient {
   Future<Object?> _send(String path, String method,
       {Map<String, Object?>? query, RequestDto? body, Object? data, bool authenticated = true}) async {
     final watch = Stopwatch()..start();
-    void report({int? status, ApiException? error, String? cause}) => _onCall?.call(ApiCall(
-        method: method, path: path, baseUrl: _dio.options.baseUrl, duration: watch.elapsed,
-        status: status, error: error, cause: cause));
     try {
       final response = await _dio.request<Object?>(
         path,
@@ -115,14 +112,25 @@ class ApiClient {
         },
         options: Options(method: method, extra: {_authenticatedKey: authenticated}),
       );
-      report(status: response.statusCode);
+      _report(method, path, watch, status: response.statusCode);
       return response.data;
     } on DioException catch (e) {
-      final error = _toApiException(e);
-      final status = e.response?.statusCode;
-      report(status: status, error: error, cause: status == null ? '${e.type.name}: ${e.message ?? e.error}' : null);
-      throw error;
+      _reportFailure(method, path, watch, e);
+      throw _toApiException(e);
     }
+  }
+
+  void _report(String method, String path, Stopwatch watch, {int? status, ApiException? error, String? cause}) =>
+      _onCall?.call(ApiCall(
+          method: method, path: path, baseUrl: _dio.options.baseUrl, duration: watch.elapsed,
+          status: status, error: error, cause: cause));
+
+  void _reportFailure(String method, String path, Stopwatch watch, DioException e) {
+    final status = e.response?.statusCode;
+    _report(method, path, watch,
+        status: status,
+        error: _toApiException(e),
+        cause: status == null ? '${e.type.name}: ${e.message ?? e.error}' : null);
   }
 
   static JsonMap _asMap(Object? data) => Map<String, Object?>.from(data as Map);
@@ -157,17 +165,21 @@ class ApiClient {
     final sentWith = options.headers['Authorization'];
     var fresh = current;
     if (sentWith == 'Bearer ${current.accessToken}') {
+      const path = '/auth/refresh';
+      final watch = Stopwatch()..start();
       try {
         final response = await _refreshDio.post<Map<String, Object?>>(
-          '/auth/refresh',
+          path,
           data: {'refreshToken': current.refreshToken},
         );
+        _report('POST', path, watch, status: response.statusCode);
         fresh = AuthTokens(
           accessToken: response.data!['accessToken'] as String,
           refreshToken: response.data!['refreshToken'] as String,
         );
         await _tokens.save(fresh);
       } on DioException catch (refreshError) {
+        _reportFailure('POST', path, watch, refreshError);
         await _tokens.clear();
         _sessionExpired.add(null);
         return handler.next(refreshError.response == null ? refreshError : error);
