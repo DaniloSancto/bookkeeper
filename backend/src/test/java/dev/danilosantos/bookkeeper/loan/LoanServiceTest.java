@@ -505,4 +505,22 @@ class LoanServiceTest {
                 .isInstanceOf(InvalidInstallmentPaymentException.class);
         verifyNoInteractions(loanRepository, installmentRepository);
     }
+
+    @Test
+    void previewsThePriceTableWithoutSavingAnything() {
+        List<InstallmentRequest> table = service().preview(new CreateLoanRequest("Banco X",
+                new BigDecimal("5000.00"), new BigDecimal("10"), 10, CONTRACTED_ON, null)).installments();
+
+        assertThat(table).hasSize(10);
+        assertThat(table.getFirst()).isEqualTo(
+                new InstallmentRequest(CONTRACTED_ON.plusMonths(1), new BigDecimal("813.73")));
+        verifyNoInteractions(loanRepository, installmentRepository, incomeRepository, expenseRepository);
+    }
+
+    @Test
+    void rejectsPreviewWithoutRate() {
+        assertThatThrownBy(() -> service().preview(
+                new CreateLoanRequest(null, new BigDecimal("5000.00"), null, 10, CONTRACTED_ON, null)))
+                .isInstanceOf(InvalidLoanException.class);
+    }
 }

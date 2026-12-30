@@ -8,6 +8,7 @@ import dev.danilosantos.bookkeeper.income.dto.IncomeResponse;
 import dev.danilosantos.bookkeeper.loan.dto.CreateLoanRequest;
 import dev.danilosantos.bookkeeper.loan.dto.InstallmentRequest;
 import dev.danilosantos.bookkeeper.loan.dto.LoanInstallmentResponse;
+import dev.danilosantos.bookkeeper.loan.dto.LoanPreviewResponse;
 import dev.danilosantos.bookkeeper.loan.dto.LoanResponse;
 import dev.danilosantos.bookkeeper.loan.dto.PayInstallmentRequest;
 import dev.danilosantos.bookkeeper.user.dto.CreateUserRequest;
@@ -340,5 +341,18 @@ class LoanControllerTest {
                     url, HttpMethod.GET, new HttpEntity<>(authHeaders(token)), String.class);
             assertThat(response.getStatusCode()).as(url).isEqualTo(HttpStatus.NOT_FOUND);
         }
+    }
+
+    @Test
+    void previewReturnsTheTableAndCreatesNothing() {
+        String token = registerAndLogin("loan-preview@example.com");
+
+        ResponseEntity<LoanPreviewResponse> response = restTemplate.exchange("/loans/preview", HttpMethod.POST,
+                new HttpEntity<>(priceLoan(), authHeaders(token)), LoanPreviewResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().installments()).hasSize(10);
+        assertThat(get(token, "/loans", LoanResponse[].class)).isEmpty();
+        assertThat(get(token, "/incomes", IncomeResponse[].class)).isEmpty();
     }
 }

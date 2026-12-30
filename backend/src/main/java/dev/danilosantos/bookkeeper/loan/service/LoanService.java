@@ -7,6 +7,7 @@ import dev.danilosantos.bookkeeper.income.repository.IncomeRepository;
 import dev.danilosantos.bookkeeper.loan.dto.CreateLoanRequest;
 import dev.danilosantos.bookkeeper.loan.dto.InstallmentRequest;
 import dev.danilosantos.bookkeeper.loan.dto.LoanInstallmentResponse;
+import dev.danilosantos.bookkeeper.loan.dto.LoanPreviewResponse;
 import dev.danilosantos.bookkeeper.loan.dto.LoanResponse;
 import dev.danilosantos.bookkeeper.loan.dto.PayInstallmentRequest;
 import dev.danilosantos.bookkeeper.loan.dto.UpdateInstallmentRequest;
@@ -59,7 +60,7 @@ public class LoanService {
     public LoanResponse create(String email, CreateLoanRequest request) {
         Integer userId = findActiveUserIdOrThrow(email);
         validate(request);
-        List<InstallmentRequest> table = hasTable(request) ? request.installments() : priceTable(request);
+        List<InstallmentRequest> table = tableOf(request);
 
         Loan loan = new Loan();
         loan.setUserId(userId);
@@ -89,6 +90,12 @@ public class LoanService {
         }
 
         return LoanResponse.from(loan, income.getId(), installmentRepository.saveAll(installments));
+    }
+
+    /** The table {@link #create} would record for this request. Saves nothing. */
+    public LoanPreviewResponse preview(CreateLoanRequest request) {
+        validate(request);
+        return new LoanPreviewResponse(tableOf(request));
     }
 
     @Transactional(readOnly = true)
@@ -259,6 +266,10 @@ public class LoanService {
 
     private static boolean isPositive(BigDecimal value) {
         return value != null && value.signum() > 0;
+    }
+
+    private static List<InstallmentRequest> tableOf(CreateLoanRequest request) {
+        return hasTable(request) ? request.installments() : priceTable(request);
     }
 
     private static List<InstallmentRequest> priceTable(CreateLoanRequest request) {

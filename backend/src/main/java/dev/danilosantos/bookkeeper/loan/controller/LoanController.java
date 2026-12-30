@@ -2,6 +2,7 @@ package dev.danilosantos.bookkeeper.loan.controller;
 
 import dev.danilosantos.bookkeeper.loan.dto.CreateLoanRequest;
 import dev.danilosantos.bookkeeper.loan.dto.LoanInstallmentResponse;
+import dev.danilosantos.bookkeeper.loan.dto.LoanPreviewResponse;
 import dev.danilosantos.bookkeeper.loan.dto.LoanResponse;
 import dev.danilosantos.bookkeeper.loan.dto.PayInstallmentRequest;
 import dev.danilosantos.bookkeeper.loan.dto.UpdateInstallmentRequest;
@@ -37,6 +38,11 @@ public class LoanController {
                                                @RequestBody CreateLoanRequest request) {
         LoanResponse created = loanService.create(jwt.getSubject(), request);
         return ResponseEntity.created(URI.create("/loans/" + created.id())).body(created);
+    }
+
+    @PostMapping("/preview")
+    public LoanPreviewResponse preview(@RequestBody CreateLoanRequest request) {
+        return loanService.preview(request);
     }
 
     @GetMapping
