@@ -19,23 +19,38 @@ is ever needed, it must be discussed explicitly before building it.
 6. **Account screen (mobile).** Edit the user's data and delete the account
    (`PUT`/`DELETE /users/me`).
 
-Order agreed 2026-12-27: finish 5 → 6 (screens for what the backend already
-has), then the production milestone below.
+Changed 2026-12-30: production comes first (the milestone below); 5 and 6 wait.
 
-### Next milestone: backend in production (after the app is more stable)
+### Current milestone: backend in production
 
-Requested 2026-12-27. Once it starts, focus on it 100%. The user wants to
-understand the server side, so explain the choices along the way. Hosting not
-chosen yet — ask before implementing.
+Started 2026-12-30; focus on it 100%. The user wants to use the app daily with real
+data, and to **learn as much as possible**: explain each step and why, go one step at a
+time, and let the user run the commands on the server.
 
-- **Backend:** persistent JWT key (see "RSA key caveat"), no fallback
-  credentials in `application-prod.yml`, health check, login rate limiting,
-  decide whether registration stays public, Dockerfile.
-- **Server:** HTTPS (release builds refuse cleartext HTTP), Postgres not exposed
-  to the internet, automatic backups with a tested restore, repeatable deploy.
-- **App:** own release signing key, backed up (today release uses the debug key),
-  production `API_BASE_URL`, and a simple way to distribute an installable build —
-  only to install on the user's phone and test, not a store launch.
+Decided 2026-12-30:
+- **Production only**, no homolog for now (local dev plays that role).
+- **A VPS running Docker Compose**: backend + Postgres + Caddy (automatic HTTPS).
+  Provider not chosen yet: compare current prices first, in Brazil or near it.
+- **Free subdomain** (e.g. DuckDNS), no paid domain.
+- **Production starts with an empty database**; nothing is copied from local dev.
+
+Done (backend, tested in a container against a throwaway Postgres):
+- Fixed JWT key from a file, no fallback credentials, registration closed by default,
+  login attempt limit, `backend/Dockerfile` (see "Production settings").
+
+Next, in this order:
+1. Choose and create the VPS; SSH by key only, non-root user, firewall (22, 80, 443),
+   automatic security updates.
+2. Free subdomain pointing to it.
+3. `compose.prod.yml` + Caddyfile, with `${VAR:?}` so a missing variable fails with a
+   clear message; only Caddy publishes ports. Health check endpoint. Try it locally first.
+4. Generate the secrets on the server (database password, JWT key), never in the repo.
+   Deploy, open registration, create the user's account, close it again.
+5. Daily backup stored outside the VPS, encrypted, **with a tested restore** — before
+   real data goes in.
+6. App: own release signing key, backed up (today release uses the debug key),
+   `API_BASE_URL` of production, installable build only for the user's phone.
+7. Repeatable update: a short script or documented commands.
 
 ### After the first stable backend deploy (1.0.0)
 
@@ -128,7 +143,8 @@ it's the only proof the test is actually exercising the new code.
   filter every query by the owner derived from the JWT) rather than
   `/<feature>/{id}` + an ownership check. Structurally prevents ever
   reaching another user's data — no id to guess, nothing to authorize.
-- `POST /users` (registration) is the only public write endpoint. Everything
+- `POST /users` (registration) is the only public write endpoint, and answers 403
+  `REGISTRATION_CLOSED` unless `bookkeeper.auth.registration-enabled`. Everything
   else under `/users/**`, `/expenses/**`, `/categories/**`, `/incomes/**`, `/loans/**` and `/statements/**` requires authentication via `.anyRequest().authenticated()`
   in `ResourceServerConfig` — no authority/scope checks. New owned features must
   add their path to that chain's `securityMatcher`, or the default chain denies them.
@@ -314,14 +330,14 @@ didn't fit a single-user-owns-their-data app. Current design:
 - TTLs are configurable: `bookkeeper.auth.access-token-ttl` (15m),
   `bookkeeper.auth.refresh-token-ttl` (7d), in `application.yml`.
 
-**RSA key caveat (known gap, not yet solved):** `JwtConfig` generates a new
-key pair in memory on every boot. Fine for dev; breaks in prod the moment
-there's more than one instance, or any restart (every previously-issued
-token becomes unverifiable). Before shipping to prod, pick one of:
-a) load a static key from a file/secret (simplest, no rotation),
-b) a small table of keys with a "current" one + grace period for old ones
-(rotation without downtime), or c) a cloud KMS/secrets manager. Depends on
-the target infra — ask before implementing.
+- **Signing key:** `bookkeeper.auth.private-key-location` points to a PKCS#8 PEM file
+  (the public key is derived from it). Without the property (dev, tests) a key is generated
+  on every boot; set but empty or unreadable stops the boot. No rotation: replacing the
+  file only makes clients refresh once, since refresh tokens don't depend on it.
+- **Login attempts** (`LoginAttempts`): `login-max-attempts` per client address in each
+  `login-attempts-window`, then 429 `TOO_MANY_LOGIN_ATTEMPTS` with `Retry-After`; a
+  successful login starts over. Per address, not per account, so knowing the user's email
+  is not enough to lock them out. In memory: fine while there is a single instance.
 
 ## Soft delete
 
@@ -375,11 +391,25 @@ editing it breaks Flyway's checksum validation. To check what's applied:
   JPA/Flyway common settings, `bookkeeper.auth.*` TTLs).
 - `application-dev.yml` — plain local values, no env var indirection.
   Swagger/OpenAPI enabled here.
-- `application-prod.yml` — every value as `${ENV_VAR:same-local-default}`.
-  Swagger/OpenAPI disabled here (`springdoc.*.enabled: false`).
+- `application-prod.yml` — values as `${ENV_VAR}`, **without a default** for anything
+  secret or server-specific, so nothing from the repo reaches production
+  (`ProdProfileTest`). Swagger/OpenAPI disabled here (`springdoc.*.enabled: false`).
 - Swagger paths are permitted in the security filter unconditionally — safe
   because in prod they 404 anyway (springdoc disabled), so no profile-gated
   security rule is needed on top of the profile-gated springdoc properties.
+
+### Production settings
+
+- Required: `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_PRIVATE_KEY_LOCATION`
+  (e.g. `file:/run/secrets/jwt.pem`, readable by uid 10001). Optional: `DB_PORT` (5432),
+  `REGISTRATION_ENABLED` (false).
+- Key: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out jwt.pem`.
+- `backend/Dockerfile`: multi-stage, layered jar, non-root, `prod` profile by default. It
+  skips tests, so run `mvnw test` before building. `.dockerignore` is an allowlist: `.env`
+  and `samples/` never enter the build.
+- The backend must only be reachable through the reverse proxy: it trusts
+  `X-Forwarded-For` from private networks to tell clients apart.
+- It used ~400 MB in a container limited to 512 MB, Postgres ~55 MB: plan for 2 GB of RAM.
 
 ## Git workflow
 
