@@ -1,8 +1,22 @@
+# Everything that depends on the server comes from environment variables. The ones without a
+# default are required on purpose: a value from this repository must never reach production.
 spring:
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:bookkeeper}
-    username: ${DB_USER:bookkeeper}
-    password: ${DB_PASSWORD:abc12345}
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+server:
+  # Behind a reverse proxy: take the client's address from X-Forwarded-For (login attempts are
+  # counted by it). Tomcat only trusts the header when it comes from a private network.
+  forward-headers-strategy: native
+
+bookkeeper:
+  auth:
+    # PKCS#8 PEM, e.g. file:/run/secrets/jwt.pem
+    private-key-location: ${JWT_PRIVATE_KEY_LOCATION}
+    # Open it only while creating your own account.
+    registration-enabled: ${REGISTRATION_ENABLED:false}
 
 springdoc:
   api-docs:

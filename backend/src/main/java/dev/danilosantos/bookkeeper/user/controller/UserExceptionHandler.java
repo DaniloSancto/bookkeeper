@@ -2,6 +2,7 @@ package dev.danilosantos.bookkeeper.user.controller;
 
 import dev.danilosantos.bookkeeper.common.error.ApiProblem;
 import dev.danilosantos.bookkeeper.user.exception.EmailAlreadyInUseException;
+import dev.danilosantos.bookkeeper.user.exception.RegistrationClosedException;
 import dev.danilosantos.bookkeeper.user.exception.UserNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -19,5 +20,10 @@ public class UserExceptionHandler {
     @ExceptionHandler(EmailAlreadyInUseException.class)
     public ProblemDetail handleEmailAlreadyInUse(EmailAlreadyInUseException ex) {
         return ApiProblem.of(HttpStatus.CONFLICT, "EMAIL_IN_USE", ex.getMessage());
+    }
+
+    @ExceptionHandler(RegistrationClosedException.class)
+    public ProblemDetail handleRegistrationClosed(RegistrationClosedException ex) {
+        return ApiProblem.of(HttpStatus.FORBIDDEN, "REGISTRATION_CLOSED", ex.getMessage());
     }
 }

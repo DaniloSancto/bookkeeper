@@ -1,0 +1,4 @@
+# Only what the build needs goes in; above all, no .env and no real bank statements.
+*
+!pom.xml
+!src

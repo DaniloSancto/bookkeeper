@@ -4,6 +4,8 @@ import '../network/api_exception.dart';
 String describeError(ApiException error) => switch (error.code) {
       ApiErrorCode.network => 'Sem conexão com o servidor. Verifique sua internet e tente novamente.',
       ApiErrorCode.invalidCredentials => 'E-mail ou senha incorretos.',
+      ApiErrorCode.tooManyLoginAttempts => 'Muitas tentativas de login. Aguarde alguns minutos e tente de novo.',
+      ApiErrorCode.registrationClosed => 'Este servidor não está aceitando novas contas.',
       ApiErrorCode.emailInUse => 'Já existe uma conta com este e-mail.',
       ApiErrorCode.categoryNameInUse => 'Você já tem uma categoria com esse nome.',
       ApiErrorCode.categoryNotFound => 'Essa categoria não existe mais.',

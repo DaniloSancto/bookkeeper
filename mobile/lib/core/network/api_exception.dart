@@ -5,6 +5,8 @@ import 'package:equatable/equatable.dart';
 abstract final class ApiErrorCode {
   static const invalidCredentials = 'INVALID_CREDENTIALS';
   static const invalidRefreshToken = 'INVALID_REFRESH_TOKEN';
+  static const tooManyLoginAttempts = 'TOO_MANY_LOGIN_ATTEMPTS';
+  static const registrationClosed = 'REGISTRATION_CLOSED';
   static const emailInUse = 'EMAIL_IN_USE';
   static const categoryNameInUse = 'CATEGORY_NAME_IN_USE';
   static const categoryNotFound = 'CATEGORY_NOT_FOUND';
