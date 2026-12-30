@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/ui/chart_palette.dart';
 import '../../category/data/dto/category_dto.dart';
+import '../../category/view/category_avatar.dart';
 import '../data/dto/expense_dto.dart';
 
 IconData paymentIcon(PaymentType? type) => switch (type) {
@@ -11,29 +11,6 @@ IconData paymentIcon(PaymentType? type) => switch (type) {
       PaymentType.pix => Icons.pix,
       null => Icons.payments_outlined,
     };
-
-class CategoryAvatar extends StatelessWidget {
-  const CategoryAvatar({super.key, required this.category, required this.categoryIds, this.radius = 20});
-
-  final CategoryResponse? category;
-  final Iterable<int> categoryIds;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = ChartPalette.forCategory(context, category?.id, categoryIds);
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: color.withValues(alpha: 0.16),
-      child: category == null
-          ? Icon(Icons.sell_outlined, size: radius, color: color)
-          : Text(
-              category!.name.characters.first.toUpperCase(),
-              style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
-            ),
-    );
-  }
-}
 
 class ExpenseTile extends StatelessWidget {
   const ExpenseTile({

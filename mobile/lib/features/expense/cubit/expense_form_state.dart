@@ -1,7 +1,5 @@
 part of 'expense_form_cubit.dart';
 
-enum FormStatus { editing, saving, saved, failure }
-
 class ExpenseFormState extends Equatable {
   const ExpenseFormState({
     required this.paidAt,

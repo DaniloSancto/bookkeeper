@@ -10,6 +10,7 @@ abstract final class ApiErrorCode {
   static const categoryNotFound = 'CATEGORY_NOT_FOUND';
   static const expenseNotFound = 'EXPENSE_NOT_FOUND';
   static const expenseLinkedToLoan = 'EXPENSE_LINKED_TO_LOAN';
+  static const incomeNotFound = 'INCOME_NOT_FOUND';
   static const incomeLinkedToLoan = 'INCOME_LINKED_TO_LOAN';
   static const loanHasPaidInstallments = 'LOAN_HAS_PAID_INSTALLMENTS';
   static const malformedRequest = 'MALFORMED_REQUEST';

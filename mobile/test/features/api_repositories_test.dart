@@ -8,6 +8,7 @@ import 'package:bookkeeper/core/period/year_month.dart';
 import 'package:bookkeeper/features/auth/data/auth_repository.dart';
 import 'package:bookkeeper/features/expense/data/dto/expense_dto.dart';
 import 'package:bookkeeper/features/expense/data/expense_repository.dart';
+import 'package:bookkeeper/features/income/data/dto/income_dto.dart';
 import 'package:bookkeeper/features/income/data/income_repository.dart';
 import 'package:bookkeeper/features/statement/data/dto/statement_dto.dart';
 import 'package:bookkeeper/features/statement/data/statement_repository.dart';
@@ -68,6 +69,23 @@ void main() {
 
     expect(incomes.single.receivedOn, DateTime(2026, 10, 5));
     expect(adapter.requests.single.uri.queryParameters, {'from': '2026-10-01', 'to': '2026-10-31'});
+  });
+
+  test('ApiIncomeRepository creates, patches and deletes', () async {
+    adapter.handler = (options) => options.method == 'DELETE' ? json(null, 204) : json({'id': 5}, 200);
+    final repository = ApiIncomeRepository(client);
+
+    await repository.create(CreateIncomeRequest(amount: const Money(100), receivedOn: DateTime(2026, 9, 1)));
+    await repository.update(5, UpdateIncomeRequest(categoryId: const Patch.set(null)));
+    await repository.delete(5);
+    await repository.delete(5, cascade: true);
+
+    expect(adapter.requests.map((r) => '${r.method} ${r.uri.path}'),
+        ['POST /incomes', 'PATCH /incomes/5', 'DELETE /incomes/5', 'DELETE /incomes/5']);
+    expect(adapter.requests[0].data, {'amount': 1, 'source': null, 'receivedOn': '2026-09-01', 'categoryId': null});
+    expect(adapter.requests[1].data, {'categoryId': null});
+    expect(adapter.requests[2].uri.queryParameters, isEmpty);
+    expect(adapter.requests[3].uri.queryParameters, {'cascade': 'true'});
   });
 
   group('ApiAuthRepository', () {

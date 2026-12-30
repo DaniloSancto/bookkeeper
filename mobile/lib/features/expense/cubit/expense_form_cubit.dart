@@ -3,11 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/contract/money.dart';
 import '../../../core/contract/patch.dart';
+import '../../../core/form/form_status.dart';
 import '../../../core/network/api_exception.dart';
 import '../../category/data/category_repository.dart';
 import '../../category/data/dto/category_dto.dart';
 import '../data/dto/expense_dto.dart';
 import '../data/expense_repository.dart';
+
+export '../../../core/form/form_status.dart';
 
 part 'expense_form_state.dart';
 

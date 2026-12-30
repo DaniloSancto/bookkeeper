@@ -1,15 +1,13 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/contract/contract.dart';
 import '../../../core/ui/chart_palette.dart';
 import '../../../core/ui/error_messages.dart';
 import '../../../core/ui/month_switcher.dart';
 import '../../../core/ui/status_views.dart';
 import '../../auth/view/account_menu_button.dart';
-import '../../statement/view/statement_import_page.dart';
+import '../../statement/view/import_statement_button.dart';
 import '../bloc/expenses_bloc.dart';
 import '../data/dto/expense_dto.dart';
 import 'expense_form_sheet.dart';
@@ -72,28 +70,11 @@ class ExpensesPage extends StatelessWidget {
         : const ExpenseCascadeDismissed());
   }
 
-  /// Picks a bank statement or card bill PDF and opens its review; imported records show up on return.
-  Future<void> _importStatement(BuildContext context) async {
-    final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['pdf']);
-    if (file == null || !context.mounted) return;
-    final bytes = await file.readAsBytes();
-    if (!context.mounted) return;
-    final result = await Navigator.push(
-        context, StatementImportPage.route(UploadFile(bytes: bytes, filename: file.name)));
-    if (result == null || !context.mounted) return;
-    context.read<ExpensesBloc>().add(const ExpensesRefreshed());
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(importSummary(result))));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Gastos'), actions: [
-        IconButton(
-          tooltip: 'Importar extrato ou fatura',
-          icon: const Icon(Icons.upload_file_outlined),
-          onPressed: () => _importStatement(context),
-        ),
+        ImportStatementButton(onImported: () => context.read<ExpensesBloc>().add(const ExpensesRefreshed())),
         const AccountMenuButton(),
       ]),
       floatingActionButton: FloatingActionButton.extended(
