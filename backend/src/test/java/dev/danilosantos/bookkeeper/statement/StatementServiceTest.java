@@ -16,6 +16,7 @@ import dev.danilosantos.bookkeeper.statement.entity.StatementImportedLine;
 import dev.danilosantos.bookkeeper.statement.exception.InvalidStatementImportException;
 import dev.danilosantos.bookkeeper.statement.exception.StatementUnrecognizedException;
 import dev.danilosantos.bookkeeper.statement.repository.CategorizedRecord;
+import dev.danilosantos.bookkeeper.statement.repository.ManualRecord;
 import dev.danilosantos.bookkeeper.statement.repository.StatementImportedLineRepository;
 import dev.danilosantos.bookkeeper.statement.service.PdfTextExtractor;
 import dev.danilosantos.bookkeeper.statement.service.StatementService;
@@ -177,6 +178,24 @@ class StatementServiceTest {
         assertThat(lines).extracting(StatementLineResponse::suggestedCategoryId).containsExactly(3L, null, 8L);
         assertThat(lines).extracting(StatementLineResponse::merchantKey)
                 .containsExactly("YARD", "POSTO MAXX", "YARD");
+    }
+
+    @Test
+    void previewFlagsRegularLinesTheUserSeemsToHaveTypedInAlready() {
+        givenActiveUser();
+        ParsedLine ownTransfer = new ParsedLine(DAY, LineType.EXPENSE, new BigDecimal("40.00"), "PIX", null,
+                PaymentType.PIX, LineKind.OWN_TRANSFER, "PIX");
+        ParsedLine salary = new ParsedLine(DAY.plusDays(5), LineType.INCOME, new BigDecimal("2500.00"), "SALARIO",
+                null, null, LineKind.REGULAR, "SALARIO");
+        givenStatement(ownTransfer, line("YARD", "40.00"), line("YARD", "40.00"), salary);
+        when(importedLineRepository.findManualExpenses(USER_ID, DAY.minusDays(3).atStartOfDay(),
+                DAY.plusDays(9).atStartOfDay()))
+                .thenReturn(List.of(new ManualRecord(new BigDecimal("40.00"), DAY)));
+        when(importedLineRepository.findManualIncomes(USER_ID, DAY.minusDays(3), DAY.plusDays(8)))
+                .thenReturn(List.of(new ManualRecord(new BigDecimal("2500.00"), DAY.plusDays(4))));
+
+        assertThat(service().preview(EMAIL, PDF, "secret").lines())
+                .extracting(StatementLineResponse::possibleDuplicate).containsExactly(false, true, false, true);
     }
 
     @Test

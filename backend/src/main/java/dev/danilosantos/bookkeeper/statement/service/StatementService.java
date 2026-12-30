@@ -14,6 +14,7 @@ import dev.danilosantos.bookkeeper.statement.exception.InvalidStatementImportExc
 import dev.danilosantos.bookkeeper.statement.exception.StatementUnrecognizedException;
 import dev.danilosantos.bookkeeper.statement.repository.StatementImportedLineRepository;
 import dev.danilosantos.bookkeeper.statement.service.parser.Bank;
+import dev.danilosantos.bookkeeper.statement.service.parser.LineKind;
 import dev.danilosantos.bookkeeper.statement.service.parser.LineType;
 import dev.danilosantos.bookkeeper.statement.service.parser.ParsedLine;
 import dev.danilosantos.bookkeeper.statement.service.parser.ParsedStatement;
@@ -30,7 +31,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
@@ -87,14 +90,19 @@ public class StatementService {
         CategorySuggester incomeCategories =
                 new CategorySuggester(importedLineRepository.findCategorizedIncomes(userId));
 
+        Map<LineType, ManualRecordMatcher> manualRecords = manualRecords(userId, statement.lines());
+
         List<StatementLineResponse> lines = new ArrayList<>();
         for (int i = 0; i < statement.lines().size(); i++) {
             ParsedLine line = statement.lines().get(i);
             String fingerprint = fingerprints.get(i);
+            boolean duplicate = imported.contains(fingerprint);
+            boolean possibleDuplicate = !duplicate && line.kind() == LineKind.REGULAR
+                    && manualRecords.get(line.type()).match(line.date(), line.amount());
             CategorySuggester categories = line.type() == LineType.EXPENSE ? expenseCategories : incomeCategories;
             lines.add(new StatementLineResponse(fingerprint, line.date(), line.type(), line.amount(),
                     line.description(), line.counterparty(), line.paymentType(), line.kind(),
-                    imported.contains(fingerprint), CategorySuggester.merchantKey(line.description()),
+                    duplicate, possibleDuplicate, CategorySuggester.merchantKey(line.description()),
                     categories.suggest(line.description(), line.counterparty())));
         }
         return new StatementPreviewResponse(statement.bank(), statement.periodStart(), statement.periodEnd(),
@@ -132,6 +140,20 @@ public class StatementService {
             importedLineRepository.save(record);
         }
         return new ImportStatementResponse(expenses, incomes);
+    }
+
+    private Map<LineType, ManualRecordMatcher> manualRecords(Integer userId, List<ParsedLine> lines) {
+        if (lines.isEmpty()) {
+            return Map.of();
+        }
+        LocalDate from = lines.stream().map(ParsedLine::date).min(Comparator.naturalOrder()).orElseThrow()
+                .minusDays(ManualRecordMatcher.DAYS_APART);
+        LocalDate to = lines.stream().map(ParsedLine::date).max(Comparator.naturalOrder()).orElseThrow()
+                .plusDays(ManualRecordMatcher.DAYS_APART);
+        return Map.of(
+                LineType.EXPENSE, new ManualRecordMatcher(importedLineRepository.findManualExpenses(userId,
+                        from.atStartOfDay(), to.plusDays(1).atStartOfDay())),
+                LineType.INCOME, new ManualRecordMatcher(importedLineRepository.findManualIncomes(userId, from, to)));
     }
 
     private static void validate(ImportStatementRequest request) {

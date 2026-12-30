@@ -6,6 +6,7 @@ import dev.danilosantos.bookkeeper.category.dto.CategoryRequest;
 import dev.danilosantos.bookkeeper.category.dto.CategoryResponse;
 import dev.danilosantos.bookkeeper.expense.dto.ExpenseResponse;
 import dev.danilosantos.bookkeeper.expense.entity.PaymentType;
+import dev.danilosantos.bookkeeper.income.dto.CreateIncomeRequest;
 import dev.danilosantos.bookkeeper.income.dto.IncomeResponse;
 import dev.danilosantos.bookkeeper.statement.dto.ImportStatementLineRequest;
 import dev.danilosantos.bookkeeper.statement.dto.ImportStatementRequest;
@@ -32,6 +33,7 @@ import org.springframework.util.MultiValueMap;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -176,6 +178,18 @@ class StatementControllerTest {
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("Cafe Imaginario", cafe),
                         org.assertj.core.groups.Tuple.tuple("Cafe Imaginario", cafe));
         assertThat(preview(otherToken, pdf).lines()).allMatch(l -> l.suggestedCategoryId() == null);
+    }
+
+    @Test
+    void aSalaryTypedInByHandIsFlaggedWhenTheStatementArrives() {
+        String token = registerAndLogin("statement-manual-salary@example.com");
+        restTemplate.exchange("/incomes", HttpMethod.POST, new HttpEntity<>(new CreateIncomeRequest(
+                new BigDecimal("2500.00"), "Salário", LocalDate.of(2026, 9, 2), null), authHeaders(token)), String.class);
+
+        assertThat(preview(token, TestPdfs.withText(Fixtures.text("santander-account.txt"))).lines())
+                .filteredOn(StatementLineResponse::possibleDuplicate).singleElement()
+                .extracting(StatementLineResponse::description)
+                .isEqualTo("LIQUIDO DE VENCIMENTO EMPRESA FICTICIA S/A");
     }
 
     @Test

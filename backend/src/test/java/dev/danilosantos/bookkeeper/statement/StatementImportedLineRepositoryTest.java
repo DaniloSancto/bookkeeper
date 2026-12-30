@@ -8,6 +8,7 @@ import dev.danilosantos.bookkeeper.income.entity.Income;
 import dev.danilosantos.bookkeeper.income.repository.IncomeRepository;
 import dev.danilosantos.bookkeeper.statement.entity.StatementImportedLine;
 import dev.danilosantos.bookkeeper.statement.repository.CategorizedRecord;
+import dev.danilosantos.bookkeeper.statement.repository.ManualRecord;
 import dev.danilosantos.bookkeeper.statement.repository.StatementImportedLineRepository;
 import dev.danilosantos.bookkeeper.user.entity.User;
 import dev.danilosantos.bookkeeper.user.repository.UserRepository;
@@ -18,6 +19,8 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -142,5 +145,34 @@ class StatementImportedLineRepositoryTest {
                 new CategorizedRecord("Cafezinho", "CAFE IMAGINARIO", food));
         assertThat(repository.findCategorizedIncomes(owner.getId()))
                 .containsExactly(new CategorizedRecord("Reembolso", null, food));
+    }
+
+    @Test
+    void manualRecordsAreTheCallersActiveOnesInThePeriodThatDidNotComeFromAStatement() {
+        User owner = persistUser("statement-repo-manual@example.com");
+        LocalDate day = LocalDate.of(2026, 9, 10);
+        paidOn(persistExpense(owner, true), day.atTime(23, 30));
+        paidOn(persistExpense(owner, false), day.atStartOfDay());
+        paidOn(persistExpense(owner, true), day.plusDays(1).atStartOfDay());
+        record(owner, "manual-imported", paidOn(persistExpense(owner, true), day.atStartOfDay()).getId(), null);
+        paidOn(persistExpense(persistUser("statement-repo-manual-other@example.com"), true), day.atStartOfDay());
+        receivedOn(persistIncome(owner), day);
+        receivedOn(persistIncome(owner), day.plusDays(1));
+        record(owner, "manual-imported-income", null, receivedOn(persistIncome(owner), day).getId());
+
+        assertThat(repository.findManualExpenses(owner.getId(), day.atStartOfDay(), day.plusDays(1).atStartOfDay()))
+                .containsExactly(new ManualRecord(new BigDecimal("10.00"), day));
+        assertThat(repository.findManualIncomes(owner.getId(), day, day))
+                .containsExactly(new ManualRecord(new BigDecimal("10.00"), day));
+    }
+
+    private Expense paidOn(Expense expense, LocalDateTime paidAt) {
+        expense.setPaidAt(paidAt);
+        return expenseRepository.save(expense);
+    }
+
+    private Income receivedOn(Income income, LocalDate date) {
+        income.setReceivedOn(date);
+        return incomeRepository.save(income);
     }
 }
